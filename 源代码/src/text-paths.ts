@@ -6,6 +6,15 @@ import { parseEngineData } from 'ag-psd/dist/engineData';
 import { decodeEngineData2 } from 'ag-psd/dist/engineData2';
 import type { BridgeText } from './types';
 
+/** Global TextFrameSet stores paragraph-area boundaries as curves too. Those
+ * curves contain the text, rather than defining a baseline to follow. Do not
+ * infer path text merely from the existence (or rectangular shape) of a curve:
+ * genuine closed path text can also have shapeType=box. */
+export function isAreaTextFrame(text: LayerTextData, path = text.textPath): boolean {
+  return path?.data?.type === 1 || Boolean(text.shapeType === 'box' &&
+    path?.data?.textRange?.length === 2 && path.data.textRange.every(v => v < 0));
+}
+
 function utf16Literals(data: Uint8Array): { data: Uint8Array; count: number } {
   const output: number[] = [];
   let count = 0;
@@ -62,6 +71,7 @@ export function recoverTextPaths(psd: Psd): { recovered: number; asciiStrings: n
       const text = layer.text!;
       if (text.textPath || text.index == null) continue;
       const path = frames?.[text.index]?.path;
+      if (isAreaTextFrame(text, path)) continue;
       const points = path?.bezierCurve?.controlPoints;
       if (!points?.length || points.length % 8 || !points.every(Number.isFinite)) continue;
       text.textPath = path; recovered++;
@@ -71,6 +81,7 @@ export function recoverTextPaths(psd: Psd): { recovered: number; asciiStrings: n
 }
 
 export function normalizeTextPath(text: LayerTextData): BridgeText['path'] {
+  if (isAreaTextFrame(text)) return undefined;
   const path = text.textPath;
   const points = path?.bezierCurve?.controlPoints;
   if (!points?.length || points.length % 8 || !points.every(Number.isFinite)) return undefined;

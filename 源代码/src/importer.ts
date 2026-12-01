@@ -13,15 +13,23 @@ export interface ImportCallbacks {
   /** Queue-owned destination; independent of page switches while importing. */
   targetPage?: PageNode;
   frameName?: string;
-  onCommitted?: (frame: FrameNode) => void;
+  onCommitted?: (frame: FrameNode, frames: readonly FrameNode[]) => void;
 }
 /** The caller must keep its queue blocked when rollback cannot be confirmed. */
 export class ImportRollbackError extends Error {
   readonly rollbackFailed = true;
 }
 export interface FontSubstitution { source: string; replacement: FontName; reason: string }
+export interface ImportedArtboard {
+  frameId: string;
+  layerId: string;
+  name: string;
+  sourceBounds: { x: number; y: number; width: number; height: number };
+}
 export interface ImportResult {
   frameId: string;
+  frameIds: string[];
+  artboards: ImportedArtboard[];
   createdNodeIds: string[];
   removedNodeIds: string[];
   width: number;
@@ -119,6 +127,8 @@ export function validateDocument(input: unknown): { layerCount: number; tileCoun
     if (t.fontSize !== undefined) requireNumber(t.fontSize, '字号', 0.01, 100000);
     if (t.letterSpacing !== undefined) requireNumber(t.letterSpacing, '字间距', -100000, 100000);
     if (t.lineHeight !== undefined) requireNumber(t.lineHeight, '行高', 0.01, 1000000);
+    if (t.scriptOffset !== undefined) requireNumber(t.scriptOffset, '上下标基线', -100000, 100000);
+    if (t.fontBaseline !== undefined && ![0, 1, 2].includes(t.fontBaseline)) throw new Error('上下标类型无效。');
     paints(t.fill, '文字');
   }
   function visit(list: BridgeLayer[], depth: number) {
@@ -133,6 +143,16 @@ export function validateDocument(input: unknown): { layerCount: number; tileCoun
       requireNumber(l.opacity, '图层透明度', 0, 1);
       if (typeof l.visible !== 'boolean' || !BLENDS.has(l.blendMode)) throw new Error('图层显示或混合模式无效。');
       paints(l.fills, l.name); paints(l.strokes, l.name); effects(l.effects);
+      if (l.vectorPaths !== undefined) {
+        if (l.kind !== 'shape' || !Array.isArray(l.vectorPaths) || !l.vectorPaths.length || l.vectorPaths.length > 4096) throw new Error('矢量路径无效。');
+        let pathLength = 0;
+        for (const p of l.vectorPaths) {
+          requireString(p.data, '矢量路径', 10_000_000); pathLength += p.data.length;
+          if (pathLength > 10_000_000 || !['EVENODD', 'NONZERO', 'NONE'].includes(p.windingRule) || !/^M\s/.test(p.data) || /[^MCZ\s\d.eE+\-]/.test(p.data)) throw new Error('矢量路径数据无效。');
+          const values = p.data.replace(/[MCZ]/g, ' ').trim().split(/\s+/).map(Number);
+          for (const v of values) requireNumber(v, '矢量坐标', -1e7, 1e7);
+        }
+      }
       if (l.strokeWeight !== undefined) requireNumber(l.strokeWeight, '描边宽度', 0, 10000);
       if (l.kind === 'text') {
         if (!l.text) throw new Error(`文字图层缺少文字数据：${l.name}`);
@@ -171,6 +191,7 @@ export async function importDocument(api: PluginAPI, document: BridgeDocument, h
   const report: Issue[] = copy(document.report), missingFonts: FontSubstitution[] = [];
   const created: SceneNode[] = [], resolved = new Map<string, FontName>(), loaded = new Set<string>();
   const counts = { layers: 0, texts: 0, images: 0, groups: 0, shapes: 0, tiles: 0 };
+  const artboards: { layer: BridgeLayer; node: FrameNode }[] = [];
   const checkCancel = () => { if (callbacks.isCancelled?.()) throw new Error('导入已取消；本次创建的图层已撤销。'); };
   function issue(layer: BridgeLayer | undefined, code: string, message: string, severity: Issue['severity'] = 'warning') {
     report.push({ layerId: layer?.id, layerName: layer?.name, code, message, severity });
@@ -377,6 +398,9 @@ export async function importDocument(api: PluginAPI, document: BridgeDocument, h
     }
     if (t.orientation === 'vertical') issue(layer, 'VERTICAL_TEXT_APPROXIMATION', 'Figma 原生文字不支持 Photoshop 竖排；当前为可编辑横排文字，请参照像素备份。');
     if ([t, ...(t.runs || [])].some(r => r.baselineShift || r.horizontalScale && r.horizontalScale !== 1 || r.verticalScale && r.verticalScale !== 1)) issue(layer, 'TEXT_ADVANCED_METRICS', '基线偏移／字符独立缩放不能直接映射，已保留内容和常规文字样式。');
+    // Uniform scripts are anchored by the source cached glyph origin above.
+    // Native Figma lacks per-run baseline shift; mixed scripts need a review.
+    if (new Set([t, ...(t.runs || [])].map(r => r.scriptOffset || 0)).size > 1 || t.path && t.scriptOffset) issue(layer, 'TEXT_SCRIPT_BASELINE', '已按源比例恢复上下标字号；混合文字段／路径文字中的独立基线位置需对照原稿。');
     return output;
   }
   function withMask(layer: BridgeLayer, content: SceneNode, parent: FrameNode, parentX: number, parentY: number): SceneNode {
@@ -405,13 +429,22 @@ export async function importDocument(api: PluginAPI, document: BridgeDocument, h
       node = group; counts.groups++;
     } else if (layer.kind === 'text') {
       node = await textLayer(layer, parent); node.x -= px; node.y -= py; counts.texts++;
-    } else if (layer.kind === 'shape' && layer.fills?.length) {
-      const shape = register(api.createRectangle()); shape.resize(Math.max(0.01, layer.width), Math.max(0.01, layer.height)); shape.fills = nativePaints(layer.fills); shape.strokes = [];
+    } else if (layer.kind === 'shape' && (layer.vectorPaths?.length || layer.fills?.length)) {
+      const shape = layer.vectorPaths?.length ? register(api.createVector()) : register(api.createRectangle());
+      if (layer.vectorPaths?.length && shape.type === 'VECTOR') shape.vectorPaths = copy(layer.vectorPaths);
+      else shape.resize(Math.max(0.01, layer.width), Math.max(0.01, layer.height));
+      shape.fills = nativePaints(layer.fills || []); shape.strokes = [];
       append(parent, shape, layer.x - px, layer.y - py); appearance(shape, layer); node = shape; counts.shapes++;
     } else {
       const image = rasterLayer(layer.raster, parent, layer); image.x -= px; image.y -= py; appearance(image, layer); node = image; counts.images++;
     }
     node = withMask(layer, node, parent, px, py);
+    if (layer.kind === 'group' && layer.metadata?.artboard && node.type === 'FRAME') {
+      // A mask wrapper is the complete artboard; keep its source name as well.
+      node.name = layer.name;
+      node.clipsContent = true;
+      artboards.push({ layer, node });
+    }
     counts.layers++;
     callbacks.onProgress?.(counts.layers, checked.layerCount, layer.name);
     if (counts.layers % 8 === 0) { await callbacks.yieldControl?.(); checkCancel(); }
@@ -451,9 +484,27 @@ export async function importDocument(api: PluginAPI, document: BridgeDocument, h
     page.appendChild(main); main.x = Math.ceil(right + 160); main.y = 0; main.clipsContent = true;
     await children(document.layers, main, 0, 0);
     checkCancel();
+    // Import transactionally into a staging frame first. Promote only complete
+    // artboards that are direct children, preserving masks/clipping/ancestry.
+    // Other content remains in the file container instead of being discarded.
+    const promoted = artboards.filter(({node}) => node.parent === main).map(({node}) => node);
+    const promotedSet = new Set<SceneNode>(promoted);
+    const keepContainer = main.children.some(node => !promotedSet.has(node));
+    const frames = promoted.length ? [...promoted, ...(keepContainer ? [main] : [])] : [main];
+    const minX = Math.min(...frames.map(node => node === main ? 0 : node.x));
+    const offsetX = Math.ceil(right + 160 - minX), offsetY = 0;
+    for (const node of promoted) {
+      checkCancel(); const x = node.x, y = node.y;
+      page.appendChild(node); node.x = offsetX + x; node.y = offsetY + y;
+    }
+    main.x = offsetX; main.y = offsetY;
+    checkCancel();
+    if (promoted.length && !keepContainer) main.remove();
+    checkCancel();
     if (counts.texts) issue(undefined, 'TEXT_METRICS_REVIEW', '文字保留可编辑；Photoshop 与 Figma 的字体排版、字形边界和行距可能不同，请对照源 PSD / PSB 文件复核。', 'info');
-    callbacks.onCommitted?.(main);
-    return { frameId: main.id, createdNodeIds: [...new Set(created.map(n => n.id))], removedNodeIds: created.filter(n => n.removed).map(n => n.id), width: document.width, height: document.height, report, missingFonts, counts };
+    const primary = frames[0];
+    callbacks.onCommitted?.(primary, frames);
+    return { frameId: primary.id, frameIds: frames.map(node => node.id), artboards: artboards.map(({layer,node}) => ({ frameId: node.id, layerId: layer.id, name: layer.name, sourceBounds: { x: layer.x, y: layer.y, width: layer.width, height: layer.height } })), createdNodeIds: [...new Set(created.map(n => n.id))], removedNodeIds: created.filter(n => n.removed).map(n => n.id), width: document.width, height: document.height, report, missingFonts, counts };
   } catch (error) {
     for (let i = created.length - 1; i >= 0; i--) { const node = created[i]; if (!node.removed) { try { node.remove(); } catch { /* A removed ancestor already owns this descendant. */ } } }
     if (created.some(node => !node.removed)) throw new ImportRollbackError(`本次图层回滚未完成；队列已停止，请检查本轮残留内容后关闭并重新打开插件。原始错误：${error instanceof Error ? error.message : String(error)}`);

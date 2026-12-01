@@ -13,7 +13,7 @@ fs.mkdirSync(out, { recursive: true });
 const sourceText = fs.readFileSync(path.join(root, 'src/ui.ts'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'src/ui.html'), 'utf8');
 const version = sourceText.match(/version:\s*['"]([\d.]+)['"]/)?.[1];
-assert.equal(version, '0.1.6');
+assert.equal(version, '0.1.9');
 const compiled = await build({
   stdin: { contents: sourceText + `\nglobalThis.__queueTest = {
     chooseFiles, chooseFile, clearSource, startImport, retryFailed, cancelCurrent,

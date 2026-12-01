@@ -2,7 +2,7 @@ import { importDocument, ImportRollbackError, type ImportOptions, type ImportRes
 import type { BridgeDocument } from './types';
 
 declare const __html__: string;
-type Terminal = { terminal: boolean; status: 'success' | 'failed' | 'cancelled' | 'unknown'; error?: string; result?: { frameId: string; counts: ImportResult['counts']; targetPageId?: string } };
+type Terminal = { terminal: boolean; status: 'success' | 'failed' | 'cancelled' | 'unknown'; error?: string; result?: { frameId: string; frameIds: string[]; frameCount: number; counts: ImportResult['counts']; targetPageId?: string } };
 interface Session {
   id: string; sequence: number; name: string; width: number; height: number; hashes: Record<string, string>;
   cancelled: boolean; importing: boolean; bytes: number; page: PageNode;
@@ -16,7 +16,7 @@ let highWater = 0;
 // Only bounded, compact terminal receipts are retained. Never store documents,
 // pixel bytes, image-hash maps or the full import report here.
 const terminals = new Map<string, Terminal>();
-const bootState = { version: '0.1.6', protocol: 3, mainLoaded: true, handlerRegistered: true, bootId: `host-${Date.now()}-${Math.random().toString(36).slice(2)}`, timerAvailable: typeof setTimeout === 'function' };
+const bootState = { version: '0.1.9', protocol: 3, mainLoaded: true, handlerRegistered: true, bootId: `host-${Date.now()}-${Math.random().toString(36).slice(2)}`, timerAvailable: typeof setTimeout === 'function' };
 const relaunchCommand = 'a80214a9-5a59-4a0c-9428-2ff65637b34f';
 
 const errorText = (e: unknown) => e instanceof Error ? e.message : String(e);
@@ -137,17 +137,17 @@ figma.ui.onmessage = async (message: unknown) => {
           isCancelled: () => active.cancelled,
           onProgress: (completed, total, name) => figma.ui.postMessage({ type: 'progress', sessionId: active.id, completed, total, name, done: completed, label: name }),
           yieldControl: () => new Promise(resolve => setTimeout(resolve, 0)),
-          onCommitted: frame => {
+          onCommitted: (frame, frames) => {
             // Synchronous optional UI work cannot delay terminal release or run
             // later against the next file. Never navigate to a different page.
             try {
-              frame.setRelaunchData({ [relaunchCommand]: '继续导入 PSD / PSB' });
-              if (figma.currentPage === active.page) { active.page.selection = [frame]; figma.viewport.scrollAndZoomIntoView([frame]); }
+              for (const root of frames) root.setRelaunchData({ [relaunchCommand]: '继续导入 PSD / PSB' });
+              if (figma.currentPage === active.page) { active.page.selection = [...frames]; figma.viewport.scrollAndZoomIntoView([...frames]); }
             } catch (error) { viewportError = errorText(error); }
           },
         });
         if (viewportError) result.report.push({ severity: 'info', code: 'VIEWPORT_UNCHANGED', message: `图层已导入；定位画布失败：${viewportError}` });
-        const terminal: Terminal = { terminal: true, status: 'success', result: { frameId: result.frameId, counts: result.counts, targetPageId: active.page.id } };
+        const terminal: Terminal = { terminal: true, status: 'success', result: { frameId: result.frameId, frameIds: result.frameIds.slice(0, 1000), frameCount: result.frameIds.length, counts: result.counts, targetPageId: active.page.id } };
         settle(active, terminal);
         committed = true;
         reply(requestId, true, { ...result, terminal: true, status: 'success', targetPageId: active.page.id });

@@ -94,15 +94,17 @@ function verifyEditableOnly(instance, result, beforeRoots, beforeNodes, beforeSn
   const { api, all } = instance;
   const main = all.find(node => node.id === result.frameId);
   assert.ok(main && !main.removed, 'Editable root is retained');
-  assert.deepEqual(api.currentPage.children, [...beforeRoots, main], 'Exactly one new editable root, no separate comparison board');
+  const roots = Array.from(result.frameIds, id => all.find(node => node.id === id));
+  assert.equal(roots.length, 2, 'Exactly the two source artboards, no generated comparison board');
+  assert.deepEqual(api.currentPage.children, [...beforeRoots, ...roots]);
   assert.deepEqual(snapshot(beforeNodes), beforeSnapshot, 'Previously existing nodes and images remain unchanged');
   assert.equal(result.referenceFrameId, undefined);
-  assert.equal(main.name, 'Fixture · 可编辑');
-  assert.deepEqual([main.width, main.height], [500, 250]);
+  assert.equal(main.name, 'Artboard A');
+  assert.deepEqual([main.width, main.height], [200, 200]);
   assert.ok(main.clipsContent);
-  assert.deepEqual(main.children.map(node => node.name), ['Artboard A', '原始合成预览'], 'Both source artboards survive, including a name resembling the former preview');
-  assert.deepEqual(main.children.map(node => [node.x, node.y, node.width, node.height, node.clipsContent]), [[10, 20, 200, 200, true], [250, 20, 200, 200, true]]);
-  const children = descendants(main), nativeText = children.find(node => node.type === 'TEXT');
+  assert.deepEqual(roots.map(node => node.name), ['Artboard A', '原始合成预览'], 'Both source artboards survive, including a name resembling the former preview');
+  assert.deepEqual(roots.map(node => [node.x - main.x, node.y, node.width, node.height, node.clipsContent]), [[0, 20, 200, 200, true], [240, 20, 200, 200, true]]);
+  const children = roots.flatMap(descendants), nativeText = children.find(node => node.type === 'TEXT');
   assert.equal(nativeText.characters, 'Editable title');
   assert.equal(nativeText.name, 'Title · 可编辑文字');
   assert.equal(nativeText.fontSize, 20);
@@ -114,7 +116,8 @@ function verifyEditableOnly(instance, result, beforeRoots, beforeNodes, beforeSn
   assert.ok(children.some(node => node.name === 'Native shape' && node.type === 'RECTANGLE'));
   assert.deepEqual(plain(result.counts), { layers: 6, texts: 1, images: 2, groups: 2, shapes: 1, tiles: 3 });
   assert.equal(result.report.some(issue => issue.code === 'NO_REFERENCE'), false);
-  assert.ok(all.filter(node => !beforeNodes.includes(node)).every(node => !node.removed), 'Successful import does not create and then delete comparison nodes');
+  const removed = all.filter(node => !beforeNodes.includes(node) && node.removed);
+  assert.equal(removed.length, 1);assert.equal(removed[0].name, 'Fixture · 可编辑');assert.equal(removed[0].children.length, 0, 'Only the empty transaction container is removed');
   return main;
 }
 
@@ -135,7 +138,8 @@ for (const includeReference of [undefined, false, true]) {
   const main = verifyEditableOnly(instance, second, beforeRoots, beforeNodes, beforeSnapshot);
   const previous = beforeRoots.at(-1);
   assert.ok(main.x > previous.x + previous.width, 'Repeated import is placed beside prior content');
-  assert.equal(instance.all.filter(node => !node.removed && node.name === 'Fixture · 可编辑').length, 2);
+  assert.equal(instance.all.filter(node => !node.removed && node.name === 'Fixture · 可编辑').length, 0);
+  assert.equal(instance.all.filter(node => !node.removed && node.name === 'Artboard A').length, 2);
   results.push('Repeated same-name and same-layer-ID import preserves all prior editable content and user images');
 
   const committedRoots = [...instance.api.currentPage.children], committedNodes = [...instance.all], committedSnapshot = snapshot(committedNodes);
@@ -169,13 +173,15 @@ for (const requested of [undefined, { includeReference: true, keepTextBackup: tr
   const before = [...instance.api.currentPage.children];
   const result = await send({ type: 'import', sessionId, document, ...(requested ? { options: requested } : {}) });
   const main = instance.all.find(node => node.id === result.frameId);
-  assert.deepEqual(instance.api.currentPage.children, [...before, main]);
+  const roots = Array.from(result.frameIds, id => instance.all.find(node => node.id === id));
+  assert.deepEqual(instance.api.currentPage.children, [...before, ...roots]);
   assert.equal(result.referenceFrameId, undefined);
-  assert.equal(descendants(main).filter(node => node.fills.some(paint => paint.type === 'IMAGE')).length, 3);
-  assert.deepEqual(main.children.map(node => node.name), ['Artboard A', '原始合成预览']);
-  assert.equal(instance.api.currentPage.selection.length, 1);
+  assert.equal(roots.flatMap(descendants).filter(node => node.fills.some(paint => paint.type === 'IMAGE')).length, 3);
+  assert.deepEqual(roots.map(node => node.name), ['Artboard A', '原始合成预览']);
+  assert.equal(instance.api.currentPage.selection.length, 2);
   assert.equal(instance.api.currentPage.selection[0], main);
-  results.push(`Compiled host import creates only the editable root with ${requested ? 'legacy includeReference:true' : 'options omitted'}`);
+  assert.equal(instance.api.currentPage.selection[1], roots[1]);
+  results.push(`Compiled host import creates only source artboard roots with ${requested ? 'legacy includeReference:true' : 'options omitted'}`);
 }
 
 {

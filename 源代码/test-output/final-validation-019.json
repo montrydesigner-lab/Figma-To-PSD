@@ -1,0 +1,114 @@
+{
+  "version": "0.1.9",
+  "checkedAt": "2026-12-01T06:33:58.667Z",
+  "checks": [
+    {
+      "name": "typecheck",
+      "passed": true
+    },
+    {
+      "name": "build",
+      "passed": true
+    },
+    {
+      "name": "test-fixtures",
+      "passed": true
+    },
+    {
+      "name": "test-importer",
+      "passed": true
+    },
+    {
+      "name": "test-raster-effects",
+      "passed": true
+    },
+    {
+      "name": "test-text-paths",
+      "passed": true
+    },
+    {
+      "name": "test-bridge",
+      "passed": true
+    },
+    {
+      "name": "test-ui-transport",
+      "passed": true
+    },
+    {
+      "name": "test-hidden",
+      "passed": true
+    },
+    {
+      "name": "test-diagnostics",
+      "passed": true
+    },
+    {
+      "name": "test-font-search",
+      "passed": true
+    },
+    {
+      "name": "test-source-reset",
+      "passed": true
+    },
+    {
+      "name": "test-input-guard",
+      "passed": true
+    },
+    {
+      "name": "test-no-reference",
+      "passed": true
+    },
+    {
+      "name": "test-queue-host",
+      "passed": true
+    },
+    {
+      "name": "test-vector-recovery",
+      "passed": true
+    },
+    {
+      "name": "test-artboards",
+      "passed": true
+    },
+    {
+      "name": "browser-ui",
+      "passed": true
+    },
+    {
+      "name": "browser-queue-ui",
+      "passed": true
+    },
+    {
+      "name": "real-artboards",
+      "passed": true
+    },
+    {
+      "name": "real-text",
+      "passed": true
+    },
+    {
+      "name": "real-files",
+      "passed": true
+    }
+  ],
+  "sourceHashes": {
+    "src/code.ts": "74eadfbe2241579ed03e1f49f13983f95435f8a98f836d5e5aad98e53d3c2657",
+    "src/diagnostics.js": "bfcd2b6ef37b1ded0bb0b3b0da2bc9d920fa72490d580d66e2e176577f515de7",
+    "src/font-search.ts": "ed1148e2a4df4a29ecdafc518d2707420445d096955c1abe582ade7fcb6b5dfe",
+    "src/importer.ts": "abb2dd917db5177233b5bfae6c3d9c76414a659da968b7db838be2eeb2e54c3f",
+    "src/normalize.ts": "38cfa4c7aae2995504b7135967c97976181cea792a56905188494d90c22eba94",
+    "src/pipeline.ts": "2e17c627db930b0dace71b014d2b2c939003a1ffc19aefc6addd5e00712b24f6",
+    "src/png.ts": "85e571a0bf2a79a93c141518e9bd6f5ddc57b995de6683b539a67ed79a7cff0f",
+    "src/queue.ts": "720fab699273685495a323b0e87146cac6b06cd4321c5824fb6bbd2e02466bcb",
+    "src/raster-effects.ts": "11651dc20e5dde79b940febb89acda0be228fca50ae19b75d1b49a8d918a6bba",
+    "src/raster.ts": "31a654dc88c35e539f6ca3e8a425a901b7391d5297f983fc3b6cd6f751a244cb",
+    "src/styles.ts": "3cd3444bb75e8345fcb700009bad9cc225ed1d1c2aac1c82eeeb081ff2f5d4ff",
+    "src/text-paths.ts": "8325d1726fe3ea2ce0cd0cb18612ebe002a1d28efbb1ef05cc686076c028035c",
+    "src/types.ts": "d527fbd047e64fa88374087cb41299098b29475b18044f1d96ce428115e2c6c4",
+    "src/ui.html": "6063eeb0453b5ad66f0e0b068688c03fd541fcc64e6f2894e792632a4d9271dc",
+    "src/ui.ts": "4ac5acb281fbfaa3b39eec997623d6a3334f6b0934a4b01e5435c3374d4064c3",
+    "src/vector-shapes.ts": "6401608aae31bd0f4c1e595001cc8e22b2f3d80fb6a5655685270f6a537738e8"
+  },
+  "realFigmaVerified": false,
+  "passed": true
+}

@@ -1,0 +1,1 @@
+Raster mapping checks passed: alpha clipping, fill opacity, blend mode, midpoint, tile continuity, native transforms/paint order, mixed text runs, inherited parent-space group overlays.

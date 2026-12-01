@@ -115,6 +115,8 @@
       if (t.fontSize !== void 0) requireNumber(t.fontSize, "\u5B57\u53F7", 0.01, 1e5);
       if (t.letterSpacing !== void 0) requireNumber(t.letterSpacing, "\u5B57\u95F4\u8DDD", -1e5, 1e5);
       if (t.lineHeight !== void 0) requireNumber(t.lineHeight, "\u884C\u9AD8", 0.01, 1e6);
+      if (t.scriptOffset !== void 0) requireNumber(t.scriptOffset, "\u4E0A\u4E0B\u6807\u57FA\u7EBF", -1e5, 1e5);
+      if (t.fontBaseline !== void 0 && ![0, 1, 2].includes(t.fontBaseline)) throw new Error("\u4E0A\u4E0B\u6807\u7C7B\u578B\u65E0\u6548\u3002");
       paints(t.fill, "\u6587\u5B57");
     }
     function visit(list, depth) {
@@ -135,6 +137,17 @@
         paints(l.fills, l.name);
         paints(l.strokes, l.name);
         effects(l.effects);
+        if (l.vectorPaths !== void 0) {
+          if (l.kind !== "shape" || !Array.isArray(l.vectorPaths) || !l.vectorPaths.length || l.vectorPaths.length > 4096) throw new Error("\u77E2\u91CF\u8DEF\u5F84\u65E0\u6548\u3002");
+          let pathLength = 0;
+          for (const p of l.vectorPaths) {
+            requireString(p.data, "\u77E2\u91CF\u8DEF\u5F84", 1e7);
+            pathLength += p.data.length;
+            if (pathLength > 1e7 || !["EVENODD", "NONZERO", "NONE"].includes(p.windingRule) || !/^M\s/.test(p.data) || /[^MCZ\s\d.eE+\-]/.test(p.data)) throw new Error("\u77E2\u91CF\u8DEF\u5F84\u6570\u636E\u65E0\u6548\u3002");
+            const values = p.data.replace(/[MCZ]/g, " ").trim().split(/\s+/).map(Number);
+            for (const v of values) requireNumber(v, "\u77E2\u91CF\u5750\u6807", -1e7, 1e7);
+          }
+        }
         if (l.strokeWeight !== void 0) requireNumber(l.strokeWeight, "\u63CF\u8FB9\u5BBD\u5EA6", 0, 1e4);
         if (l.kind === "text") {
           if (!l.text) throw new Error(`\u6587\u5B57\u56FE\u5C42\u7F3A\u5C11\u6587\u5B57\u6570\u636E\uFF1A${l.name}`);
@@ -187,6 +200,7 @@
     const report = copy(document.report), missingFonts = [];
     const created = [], resolved = /* @__PURE__ */ new Map(), loaded = /* @__PURE__ */ new Set();
     const counts = { layers: 0, texts: 0, images: 0, groups: 0, shapes: 0, tiles: 0 };
+    const artboards = [];
     const checkCancel = () => {
       var _a2;
       if ((_a2 = callbacks.isCancelled) == null ? void 0 : _a2.call(callbacks)) throw new Error("\u5BFC\u5165\u5DF2\u53D6\u6D88\uFF1B\u672C\u6B21\u521B\u5EFA\u7684\u56FE\u5C42\u5DF2\u64A4\u9500\u3002");
@@ -460,6 +474,7 @@
       }
       if (t.orientation === "vertical") issue(layer, "VERTICAL_TEXT_APPROXIMATION", "Figma \u539F\u751F\u6587\u5B57\u4E0D\u652F\u6301 Photoshop \u7AD6\u6392\uFF1B\u5F53\u524D\u4E3A\u53EF\u7F16\u8F91\u6A2A\u6392\u6587\u5B57\uFF0C\u8BF7\u53C2\u7167\u50CF\u7D20\u5907\u4EFD\u3002");
       if ([t, ...t.runs || []].some((r) => r.baselineShift || r.horizontalScale && r.horizontalScale !== 1 || r.verticalScale && r.verticalScale !== 1)) issue(layer, "TEXT_ADVANCED_METRICS", "\u57FA\u7EBF\u504F\u79FB\uFF0F\u5B57\u7B26\u72EC\u7ACB\u7F29\u653E\u4E0D\u80FD\u76F4\u63A5\u6620\u5C04\uFF0C\u5DF2\u4FDD\u7559\u5185\u5BB9\u548C\u5E38\u89C4\u6587\u5B57\u6837\u5F0F\u3002");
+      if (new Set([t, ...t.runs || []].map((r) => r.scriptOffset || 0)).size > 1 || t.path && t.scriptOffset) issue(layer, "TEXT_SCRIPT_BASELINE", "\u5DF2\u6309\u6E90\u6BD4\u4F8B\u6062\u590D\u4E0A\u4E0B\u6807\u5B57\u53F7\uFF1B\u6DF7\u5408\u6587\u5B57\u6BB5\uFF0F\u8DEF\u5F84\u6587\u5B57\u4E2D\u7684\u72EC\u7ACB\u57FA\u7EBF\u4F4D\u7F6E\u9700\u5BF9\u7167\u539F\u7A3F\u3002");
       return output;
     }
     function withMask(layer, content, parent, parentX, parentY) {
@@ -478,7 +493,7 @@
       return wrapper;
     }
     async function one(layer, parent, px, py) {
-      var _a2, _b, _c, _d, _e;
+      var _a2, _b, _c, _d, _e, _f, _g, _h, _i;
       checkCancel();
       let node;
       if (layer.kind === "group") {
@@ -501,10 +516,11 @@
         node.x -= px;
         node.y -= py;
         counts.texts++;
-      } else if (layer.kind === "shape" && ((_c = layer.fills) == null ? void 0 : _c.length)) {
-        const shape = register(api.createRectangle());
-        shape.resize(Math.max(0.01, layer.width), Math.max(0.01, layer.height));
-        shape.fills = nativePaints(layer.fills);
+      } else if (layer.kind === "shape" && (((_c = layer.vectorPaths) == null ? void 0 : _c.length) || ((_d = layer.fills) == null ? void 0 : _d.length))) {
+        const shape = ((_e = layer.vectorPaths) == null ? void 0 : _e.length) ? register(api.createVector()) : register(api.createRectangle());
+        if (((_f = layer.vectorPaths) == null ? void 0 : _f.length) && shape.type === "VECTOR") shape.vectorPaths = copy(layer.vectorPaths);
+        else shape.resize(Math.max(0.01, layer.width), Math.max(0.01, layer.height));
+        shape.fills = nativePaints(layer.fills || []);
         shape.strokes = [];
         append(parent, shape, layer.x - px, layer.y - py);
         appearance(shape, layer);
@@ -519,10 +535,15 @@
         counts.images++;
       }
       node = withMask(layer, node, parent, px, py);
+      if (layer.kind === "group" && ((_g = layer.metadata) == null ? void 0 : _g.artboard) && node.type === "FRAME") {
+        node.name = layer.name;
+        node.clipsContent = true;
+        artboards.push({ layer, node });
+      }
       counts.layers++;
-      (_d = callbacks.onProgress) == null ? void 0 : _d.call(callbacks, counts.layers, checked.layerCount, layer.name);
+      (_h = callbacks.onProgress) == null ? void 0 : _h.call(callbacks, counts.layers, checked.layerCount, layer.name);
       if (counts.layers % 8 === 0) {
-        await ((_e = callbacks.yieldControl) == null ? void 0 : _e.call(callbacks));
+        await ((_i = callbacks.yieldControl) == null ? void 0 : _i.call(callbacks));
         checkCancel();
       }
       return node;
@@ -578,9 +599,28 @@
       main.clipsContent = true;
       await children(document.layers, main, 0, 0);
       checkCancel();
+      const promoted = artboards.filter(({ node }) => node.parent === main).map(({ node }) => node);
+      const promotedSet = new Set(promoted);
+      const keepContainer = main.children.some((node) => !promotedSet.has(node));
+      const frames = promoted.length ? [...promoted, ...keepContainer ? [main] : []] : [main];
+      const minX = Math.min(...frames.map((node) => node === main ? 0 : node.x));
+      const offsetX = Math.ceil(right + 160 - minX), offsetY = 0;
+      for (const node of promoted) {
+        checkCancel();
+        const x = node.x, y = node.y;
+        page.appendChild(node);
+        node.x = offsetX + x;
+        node.y = offsetY + y;
+      }
+      main.x = offsetX;
+      main.y = offsetY;
+      checkCancel();
+      if (promoted.length && !keepContainer) main.remove();
+      checkCancel();
       if (counts.texts) issue(void 0, "TEXT_METRICS_REVIEW", "\u6587\u5B57\u4FDD\u7559\u53EF\u7F16\u8F91\uFF1BPhotoshop \u4E0E Figma \u7684\u5B57\u4F53\u6392\u7248\u3001\u5B57\u5F62\u8FB9\u754C\u548C\u884C\u8DDD\u53EF\u80FD\u4E0D\u540C\uFF0C\u8BF7\u5BF9\u7167\u6E90 PSD / PSB \u6587\u4EF6\u590D\u6838\u3002", "info");
-      (_a = callbacks.onCommitted) == null ? void 0 : _a.call(callbacks, main);
-      return { frameId: main.id, createdNodeIds: [...new Set(created.map((n) => n.id))], removedNodeIds: created.filter((n) => n.removed).map((n) => n.id), width: document.width, height: document.height, report, missingFonts, counts };
+      const primary = frames[0];
+      (_a = callbacks.onCommitted) == null ? void 0 : _a.call(callbacks, primary, frames);
+      return { frameId: primary.id, frameIds: frames.map((node) => node.id), artboards: artboards.map(({ layer, node }) => ({ frameId: node.id, layerId: layer.id, name: layer.name, sourceBounds: { x: layer.x, y: layer.y, width: layer.width, height: layer.height } })), createdNodeIds: [...new Set(created.map((n) => n.id))], removedNodeIds: created.filter((n) => n.removed).map((n) => n.id), width: document.width, height: document.height, report, missingFonts, counts };
     } catch (error) {
       for (let i = created.length - 1; i >= 0; i--) {
         const node = created[i];
@@ -628,7 +668,7 @@
       var clientId = "";
       var highWater = 0;
       var terminals = /* @__PURE__ */ new Map();
-      var bootState = { version: "0.1.6", protocol: 3, mainLoaded: true, handlerRegistered: true, bootId: `host-${Date.now()}-${Math.random().toString(36).slice(2)}`, timerAvailable: typeof setTimeout === "function" };
+      var bootState = { version: "0.1.9", protocol: 3, mainLoaded: true, handlerRegistered: true, bootId: `host-${Date.now()}-${Math.random().toString(36).slice(2)}`, timerAvailable: typeof setTimeout === "function" };
       var relaunchCommand = "a80214a9-5a59-4a0c-9428-2ff65637b34f";
       var errorText = (e) => e instanceof Error ? e.message : String(e);
       var reply = (requestId, ok, result, error) => figma.ui.postMessage(__spreadValues(__spreadValues({ type: "ack", requestId, ok }, result !== void 0 ? { result } : {}), error ? { error } : {}));
@@ -759,12 +799,12 @@
                 isCancelled: () => active.cancelled,
                 onProgress: (completed, total, name) => figma.ui.postMessage({ type: "progress", sessionId: active.id, completed, total, name, done: completed, label: name }),
                 yieldControl: () => new Promise((resolve) => setTimeout(resolve, 0)),
-                onCommitted: (frame) => {
+                onCommitted: (frame, frames) => {
                   try {
-                    frame.setRelaunchData({ [relaunchCommand]: "\u7EE7\u7EED\u5BFC\u5165 PSD / PSB" });
+                    for (const root of frames) root.setRelaunchData({ [relaunchCommand]: "\u7EE7\u7EED\u5BFC\u5165 PSD / PSB" });
                     if (figma.currentPage === active.page) {
-                      active.page.selection = [frame];
-                      figma.viewport.scrollAndZoomIntoView([frame]);
+                      active.page.selection = [...frames];
+                      figma.viewport.scrollAndZoomIntoView([...frames]);
                     }
                   } catch (error) {
                     viewportError = errorText(error);
@@ -772,7 +812,7 @@
                 }
               });
               if (viewportError) result.report.push({ severity: "info", code: "VIEWPORT_UNCHANGED", message: `\u56FE\u5C42\u5DF2\u5BFC\u5165\uFF1B\u5B9A\u4F4D\u753B\u5E03\u5931\u8D25\uFF1A${viewportError}` });
-              const terminal = { terminal: true, status: "success", result: { frameId: result.frameId, counts: result.counts, targetPageId: active.page.id } };
+              const terminal = { terminal: true, status: "success", result: { frameId: result.frameId, frameIds: result.frameIds.slice(0, 1e3), frameCount: result.frameIds.length, counts: result.counts, targetPageId: active.page.id } };
               settle(active, terminal);
               committed = true;
               reply(requestId, true, __spreadProps(__spreadValues({}, result), { terminal: true, status: "success", targetPageId: active.page.id }));

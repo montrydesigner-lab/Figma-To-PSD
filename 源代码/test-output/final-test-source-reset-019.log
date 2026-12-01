@@ -1,0 +1,55 @@
+PASS Source × is a named native button beside Replace
+PASS Clicking × clears loaded source, statistics, mappings, queries, and file input
+PASS Source clear retains chosen options and the loaded host font catalog
+PASS Repeated source clears are harmless and send no host commands
+PASS Clearing before the first paint invalidates a parse before it starts
+PASS Clearing an in-flight async parse waits for drain and ignores late progress
+PASS Late parse rejection after clear cannot resurrect error, log, or file state
+PASS New selection waits for cleared read to drain; stale success and progress cannot replace it
+PASS Late old rejection cannot overwrite a newer ready source
+PASS Drained old success callbacks cannot unlock or overwrite a newer active parse
+PASS Drained old error callbacks cannot unlock or overwrite a newer active parse
+PASS Inspection cancellation callbacks invalidate only the cleared generation
+PASS The actual file change handler supports clearing and reuploading the exact same File
+PASS Clear after a real current parse error removes its warning/log and allows retry
+PASS Active import disables × and direct/synthetic clear is guarded without sending cancel
+PASS Clear after successful import removes report/session only locally and preserves created Figma frame
+PASS After explicit import cancellation settles, clear restores source-free state without another cancellation
+PASS Unconfirmed host cancellation blocks clear and prevents a new run
+PASS Real inspectFile rejects an already-cleared generation before I/O
+PASS Real inspectFile checks cancellation after its first yield before reading bytes
+PASS Real inspectFile stops after pending arrayBuffer resolves and before ZIP decompression
+PASS Real inspectFile checks cancellation at ZIP and parser yield boundaries
+PASS Real inspectFile preserves normal ZIP inspection when cancellation is omitted
+{
+  "passed": true,
+  "passedCount": 23,
+  "failedCount": 0,
+  "runtime": "Node VM executing bundled real UI plus real inspectFile orchestration; minimal DOM, deferred inspection fixture, stub parser/ZIP/yield, tiny conversion fixture and mock host. No browser rendering, real PSD/PSB, or live Figma validation. A synchronous parser cannot be preempted on the same JS thread; tests cover invalidation before parse starts and ignored async callbacks/results after control returns.",
+  "tests": [
+    "Source × is a named native button beside Replace",
+    "Clicking × clears loaded source, statistics, mappings, queries, and file input",
+    "Source clear retains chosen options and the loaded host font catalog",
+    "Repeated source clears are harmless and send no host commands",
+    "Clearing before the first paint invalidates a parse before it starts",
+    "Clearing an in-flight async parse waits for drain and ignores late progress",
+    "Late parse rejection after clear cannot resurrect error, log, or file state",
+    "New selection waits for cleared read to drain; stale success and progress cannot replace it",
+    "Late old rejection cannot overwrite a newer ready source",
+    "Drained old success callbacks cannot unlock or overwrite a newer active parse",
+    "Drained old error callbacks cannot unlock or overwrite a newer active parse",
+    "Inspection cancellation callbacks invalidate only the cleared generation",
+    "The actual file change handler supports clearing and reuploading the exact same File",
+    "Clear after a real current parse error removes its warning/log and allows retry",
+    "Active import disables × and direct/synthetic clear is guarded without sending cancel",
+    "Clear after successful import removes report/session only locally and preserves created Figma frame",
+    "After explicit import cancellation settles, clear restores source-free state without another cancellation",
+    "Unconfirmed host cancellation blocks clear and prevents a new run",
+    "Real inspectFile rejects an already-cleared generation before I/O",
+    "Real inspectFile checks cancellation after its first yield before reading bytes",
+    "Real inspectFile stops after pending arrayBuffer resolves and before ZIP decompression",
+    "Real inspectFile checks cancellation at ZIP and parser yield boundaries",
+    "Real inspectFile preserves normal ZIP inspection when cancellation is omitted"
+  ],
+  "failures": []
+}

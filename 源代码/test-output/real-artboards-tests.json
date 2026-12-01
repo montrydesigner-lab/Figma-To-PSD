@@ -1,0 +1,124 @@
+{
+  "passed": true,
+  "files": 3,
+  "artboards": 6,
+  "results": [
+    {
+      "file": "JXP主图1-新配件.psd",
+      "sourceArtboards": [
+        {
+          "name": "JXP-1440",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 1440
+        },
+        {
+          "name": "JXP- 3000",
+          "x": 1595,
+          "y": 0,
+          "width": 3000,
+          "height": 4000
+        }
+      ],
+      "importedArtboards": [
+        {
+          "name": "JXP-1440",
+          "x": 300,
+          "y": 0,
+          "width": 1440,
+          "height": 1440,
+          "clipsContent": true
+        },
+        {
+          "name": "JXP- 3000",
+          "x": 1895,
+          "y": 0,
+          "width": 3000,
+          "height": 4000,
+          "clipsContent": true
+        }
+      ],
+      "filenameWrapperRemoved": true,
+      "scope": "Actual PSD metadata and hierarchy through real normalizer/importer with public Plugin API mock; no live Figma rendering or pixel claim."
+    },
+    {
+      "file": "JXU主图1.psd",
+      "sourceArtboards": [
+        {
+          "name": "JXU-无晒单-3000",
+          "x": 1641,
+          "y": 0,
+          "width": 3000,
+          "height": 4000
+        },
+        {
+          "name": "JXU-无晒单-1440",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 1440
+        }
+      ],
+      "importedArtboards": [
+        {
+          "name": "JXU-无晒单-3000",
+          "x": 1941,
+          "y": 0,
+          "width": 3000,
+          "height": 4000,
+          "clipsContent": true
+        },
+        {
+          "name": "JXU-无晒单-1440",
+          "x": 300,
+          "y": 0,
+          "width": 1440,
+          "height": 1440,
+          "clipsContent": true
+        }
+      ],
+      "filenameWrapperRemoved": true,
+      "scope": "Actual PSD metadata and hierarchy through real normalizer/importer with public Plugin API mock; no live Figma rendering or pixel claim."
+    },
+    {
+      "file": "JX主图1-新配件.psd",
+      "sourceArtboards": [
+        {
+          "name": "JX-1440",
+          "x": 0,
+          "y": 0,
+          "width": 1440,
+          "height": 1440
+        },
+        {
+          "name": "JX-3000",
+          "x": 1595,
+          "y": 0,
+          "width": 3000,
+          "height": 4000
+        }
+      ],
+      "importedArtboards": [
+        {
+          "name": "JX-1440",
+          "x": 300,
+          "y": 0,
+          "width": 1440,
+          "height": 1440,
+          "clipsContent": true
+        },
+        {
+          "name": "JX-3000",
+          "x": 1895,
+          "y": 0,
+          "width": 3000,
+          "height": 4000,
+          "clipsContent": true
+        }
+      ],
+      "filenameWrapperRemoved": true,
+      "scope": "Actual PSD metadata and hierarchy through real normalizer/importer with public Plugin API mock; no live Figma rendering or pixel claim."
+    }
+  ]
+}

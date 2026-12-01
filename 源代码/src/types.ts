@@ -36,6 +36,9 @@ export interface BridgeTextRun {
   textDecoration?: 'NONE' | 'UNDERLINE' | 'STRIKETHROUGH';
   textCase?: 'ORIGINAL' | 'UPPER' | 'SMALL_CAPS';
   baselineShift?: number;
+  /** Photoshop faux superscript/subscript; fontSize already includes its size ratio. */
+  fontBaseline?: number;
+  scriptOffset?: number;
   horizontalScale?: number;
   verticalScale?: number;
 }
@@ -74,6 +77,8 @@ export interface BridgeLayer {
   children?: BridgeLayer[];
   text?: BridgeText;
   fills?: Paint[];
+  /** Native shape paths, relative to the layer's document-space origin. */
+  vectorPaths?: VectorPath[];
   effects?: Effect[];
   strokes?: Paint[];
   strokeWeight?: number;

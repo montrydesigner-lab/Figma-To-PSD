@@ -20,7 +20,7 @@ else if (fs.existsSync('/tmp/psd-ui-browser/node_modules/@sparticuz/chromium')) 
 }
 const sourceText = fs.readFileSync(path.join(root, 'src/ui.ts'), 'utf8');
 const version = sourceText.match(/version:\s*['"]([\d.]+)['"]/)?.[1];
-assert.equal(version, '0.1.6');
+assert.equal(version, '0.1.9');
 // Read-only test access; this instrumentation is absent from production builds.
 const compiled = await build({ stdin: {
   contents: sourceText + `\nwindow.__uiTestState = () => ({ source: Boolean(source), inputFile: Boolean(inputFile), busy: isBusy, parsing: isParsing, cancelled: isCancelled, sessionId, report, jobs: jobs.map(job => ({id:job.id,status:job.status,name:job.name,error:job.error})) });`,

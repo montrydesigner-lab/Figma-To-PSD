@@ -3,7 +3,8 @@ import type { BridgeDocument, BridgeLayer, BridgeText, BridgeTextRun, Issue, Nor
 import { blendMode, clamp, gradientPaint, isSupportedBlendMode, mapLayerStyles, number, solidPaint, unitPixels } from './styles';
 import { supportedRasterBlendModes } from './raster-effects';
 import type { GroupOverlayContext, LayerWithGroupOverlays } from './raster-effects';
-import { normalizeTextPath, recoverTextPaths } from './text-paths';
+import { isAreaTextFrame, normalizeTextPath, recoverTextPaths } from './text-paths';
+import { needsVectorRecovery, vectorShapeGeometry, vectorContentPaint } from './vector-shapes';
 
 interface Bounds { x: number; y: number; width: number; height: number }
 
@@ -15,6 +16,10 @@ function layerBounds(layer: Layer, dpi: number): Bounds {
   if (rect) return { x: rect.left, y: rect.top, width: rect.right - rect.left, height: rect.bottom - rect.top };
   let x = number(layer.left), y = number(layer.top);
   let width = number(layer.right, x) - x, height = number(layer.bottom, y) - y;
+  if (needsVectorRecovery(layer)) {
+    const geometry = vectorShapeGeometry(layer);
+    if (geometry) ({x,y,width,height} = geometry);
+  }
   if (layer.children?.length) {
     const children = layer.children.map(c => layerBounds(c, dpi)).filter(drawableBounds);
     if (children.length) {
@@ -49,8 +54,15 @@ function fontInfo(postScript: string | undefined): { fontPostScript?: string; fo
   return { fontPostScript: postScript, fontFamily: family, fontStyle: style };
 }
 
-function textStyle(style: TextStyle, overlays: Paint[], baseSize: number, fillOpacity = 1): Omit<BridgeTextRun, 'start' | 'end'> {
-  const fontSize = Math.max(.01, number(style.fontSize, baseSize));
+function scriptSize(style: TextStyle, baseSize: number, text: LayerTextData): number {
+  const size = number(style.fontSize, baseSize);
+  const ratio = style.fontBaseline === 1 ? number(text.superscriptSize, .583) : style.fontBaseline === 2 ? number(text.subscriptSize, .583) : 1;
+  return Math.max(.01, size * (ratio > 0 ? ratio : 1));
+}
+
+function textStyle(style: TextStyle, overlays: Paint[], baseSize: number, fillOpacity: number, text: LayerTextData): Omit<BridgeTextRun, 'start' | 'end'> {
+  const rawSize = Math.max(.01, number(style.fontSize, baseSize));
+  const fontSize = scriptSize(style, baseSize, text);
   let font = fontInfo(style.font?.name);
   if (style.fauxBold || style.fauxItalic) {
     const suffix = [style.fauxBold ? 'Bold' : '', style.fauxItalic ? 'Italic' : ''].filter(Boolean).join(' ');
@@ -64,6 +76,9 @@ function textStyle(style: TextStyle, overlays: Paint[], baseSize: number, fillOp
     textDecoration: style.underline ? 'UNDERLINE' : style.strikethrough ? 'STRIKETHROUGH' : 'NONE',
     textCase: style.fontCaps === 2 ? 'UPPER' : style.fontCaps === 1 ? 'SMALL_CAPS' : 'ORIGINAL',
     baselineShift: number(style.baselineShift),
+    fontBaseline: number(style.fontBaseline),
+    ...(style.fontBaseline === 1 ? {scriptOffset: rawSize * number(text.superscriptPosition, .333)} :
+      style.fontBaseline === 2 ? {scriptOffset: -rawSize * number(text.subscriptPosition, .333)} : {}),
     horizontalScale: number(style.horizontalScale, 1), verticalScale: number(style.verticalScale, 1),
   };
 }
@@ -73,7 +88,7 @@ export function normalizeText(text: LayerTextData, overlays: Paint[] = [], dpi =
   const base = { ...(text.styleRuns?.[0]?.style || {}), ...(text.style || {}) };
   const baseSize = Math.max(.01, number(base.fontSize, 16));
   const result: BridgeText = {
-    ...textStyle(base, overlays, baseSize, fillOpacity), characters, fontSize: baseSize,
+    ...textStyle(base, overlays, baseSize, fillOpacity, text), characters, fontSize: scriptSize(base, baseSize, text),
     transform: text.transform?.slice(0, 6), shapeType: text.shapeType,
     path: normalizeTextPath(text),
     boxBounds: text.boxBounds?.slice(), pointBase: text.pointBase?.slice(),
@@ -89,7 +104,7 @@ export function normalizeText(text: LayerTextData, overlays: Paint[] = [], dpi =
     let start = 0;
     result.runs = text.styleRuns.map(run => {
       const end = Math.min(characters.length, start + Math.max(0, run.length));
-      const normalized = { start, end, ...textStyle({ ...base, ...run.style }, overlays, baseSize, fillOpacity) };
+      const normalized = { start, end, ...textStyle({ ...base, ...run.style }, overlays, baseSize, fillOpacity, text) };
       start = end; return normalized;
     }).filter(run => run.end > run.start);
   }
@@ -152,7 +167,7 @@ export async function normalizePsd(psd: Psd, name: string, options: NormalizeOpt
     const id = source.id != null ? `${path}-${source.id}` : path;
     let bounds = layerBounds(source, dpi);
     const nativeText = Boolean(source.text);
-    const isGroup = Array.isArray(source.children);
+    const isGroup = Array.isArray(source.children) || Boolean(source.artboard);
     if (!drawableBounds(bounds) && source.vectorFill && !source.vectorMask) bounds = { x: 0, y: 0, width: psd.width, height: psd.height };
     const node: BridgeLayer = {
       id, name: source.name || (isGroup ? '未命名组' : '未命名图层'), kind: isGroup ? 'group' : nativeText ? 'text' : 'image',
@@ -179,16 +194,35 @@ export async function normalizePsd(psd: Psd, name: string, options: NormalizeOpt
       node.children = [];
       const childOverlays = styles.fills.length && source.effects ? [...groupOverlays, { effects: source.effects, ...bounds }] : groupOverlays;
       if (styles.fills.length) addIssue(node, 'GROUP_OVERLAY_PROPAGATION', '组的颜色/渐变叠加按组坐标映射到子图层，以保留文字编辑性；半透明图层交叠和特殊混合可能有差异。');
-      for (let index = 0; index < source.children!.length; index++) {
+      for (let index = 0; index < (source.children || []).length; index++) {
         const child = await convert(source.children![index], `${path}.${index}`, visible && inheritedVisible, childOverlays);
         if (child) node.children.push(child);
       }
     } else {
+      const recoveredShape = !source.text && needsVectorRecovery(source) ? vectorShapeGeometry(source) : undefined;
+      if (recoveredShape) {
+        const fill = vectorContentPaint(source.vectorFill, bounds.width, bounds.height);
+        const stroke = source.vectorStroke;
+        if (fill || stroke?.strokeEnabled) {
+          node.kind = 'shape'; node.vectorPaths = recoveredShape.paths;
+          node.fills = stroke?.fillEnabled === false ? [] : [...overlayFills, ...(fill ? [{...fill, opacity: clamp(number(source.fillOpacity, 1))}] : [])];
+          if (stroke?.strokeEnabled) {
+            const paint = vectorContentPaint(stroke.content, bounds.width, bounds.height);
+            if (paint) {
+              node.strokes = [{...paint, opacity: clamp(number(stroke.opacity, 1)), blendMode: blendMode(stroke.blendMode)}];
+              node.strokeWeight = unitPixels(stroke.lineWidth, dpi);
+              node.strokeAlign = stroke.lineAlignment === 'inside' ? 'INSIDE' : stroke.lineAlignment === 'outside' ? 'OUTSIDE' : 'CENTER';
+            } else addIssue(node, 'VECTOR_STROKE_UNSUPPORTED', '矢量描边填充无法映射，请对照原稿。');
+            if (stroke.lineDashSet?.length) addIssue(node, 'VECTOR_DASH_APPROXIMATION', '矢量虚线采用实线近似，请对照原稿。');
+          }
+          addIssue(node, 'VECTOR_SHAPE_RECOVERED', '形状没有缓存像素，已从原始贝塞尔路径恢复可编辑矢量、填充及描边。', 'info');
+        }
+      }
       if (source.text) {
         node.text = normalizeText(source.text, overlayFills, dpi, clamp(number(source.fillOpacity, 1))); node.fills = node.text.fill;
         node.metadata!.sourceText = cleanMetadata(source.text);
         if (source.text.warp?.style && source.text.warp.style !== 'none') node.unsupported!.push('文字变形不能在 Figma 原生文字上完全还原，已保留原始像素副本');
-        if (source.text.textPath && !node.text.path) node.unsupported!.push('源文字路径无法解码，采用普通可编辑文字近似，已保留原始像素副本');
+        if (source.text.textPath && !isAreaTextFrame(source.text) && !node.text.path) node.unsupported!.push('源文字路径无法解码，采用普通可编辑文字近似，已保留原始像素副本');
         if (source.text.orientation === 'vertical') node.unsupported!.push('竖排文字采用可编辑文字近似，已保留原始像素副本');
         if (source.text.paragraphStyleRuns && source.text.paragraphStyleRuns.length > 1) node.unsupported!.push('混合段落格式采用首段对齐和逐字符样式近似');
         if ([source.text.style, ...(source.text.styleRuns || []).map(run => run.style)].some(style => style?.fauxBold || style?.fauxItalic)) addIssue(node, 'FAUX_FONT_STYLE', 'Photoshop 伪粗体或伪斜体使用可用字体字重近似。', 'info');
@@ -200,7 +234,7 @@ export async function normalizePsd(psd: Psd, name: string, options: NormalizeOpt
           if (paint) { node.kind = 'shape'; node.fills = [...overlayFills, { ...paint, opacity: clamp(number(source.fillOpacity, 1)) }]; }
         }
       }
-      if (drawableBounds(bounds)) {
+      if (drawableBounds(bounds) && !node.vectorPaths) {
         const sourceWithOverlays = source as LayerWithGroupOverlays;
         sourceWithOverlays.__bridgeGroupOverlays = groupOverlays;
         try { node.raster = await rasterize(sourceWithOverlays, { id, ...bounds, role: 'layer' }); }
@@ -208,7 +242,8 @@ export async function normalizePsd(psd: Psd, name: string, options: NormalizeOpt
         finally { delete sourceWithOverlays.__bridgeGroupOverlays; }
       }
       if (!node.raster && node.kind === 'image') {
-        if (!drawableBounds(bounds) && !source.adjustment) addIssue(node, 'EMPTY_LAYER', '保留空图层的名称与结构。', 'info');
+        if (needsVectorRecovery(source)) addIssue(node, 'VECTOR_SHAPE_UNSUPPORTED', '形状没有缓存像素，且其路径布尔运算或填充暂不能原生恢复，请对照原稿。');
+        else if (!drawableBounds(bounds) && !source.adjustment) addIssue(node, 'EMPTY_LAYER', '保留空图层的名称与结构。', 'info');
         else addIssue(node, 'MISSING_LAYER_PIXELS', source.adjustment ? '调整图层无法单独转换为图片；已记录参数，请对照源 PSD / PSB 文件复核。' : '此图层没有可读取的缓存像素，已记录其源结构。');
       }
       if (source.adjustment) { node.metadata!.adjustment = cleanMetadata(source.adjustment); node.unsupported!.push(`调整图层“${source.adjustment.type}”需要 Photoshop 合成结果`); }

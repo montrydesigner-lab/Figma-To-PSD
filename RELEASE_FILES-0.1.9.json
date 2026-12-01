@@ -1,0 +1,612 @@
+{
+  "version": "0.1.9",
+  "source": "Validated local 0.1.9 delivery; product/archive bytes unchanged",
+  "zipSha256": "25fd2450d59a0a444df4c8fcf0dedd367eae92ba8451db0c9a7a360e5ff1677f",
+  "files": [
+    {
+      "path": "安装包/Montry-PSD-PSB-Bridge-0.1.9.zip",
+      "bytes": 411246,
+      "sha256": "25fd2450d59a0a444df4c8fcf0dedd367eae92ba8451db0c9a7a360e5ff1677f"
+    },
+    {
+      "path": "安装包/Montry-PSD-PSB-Bridge-0.1.9/dist/code.js",
+      "bytes": 52368,
+      "sha256": "471ef60056da8030a45cc84b3114f60e67902b9035fc83fb5f0451fd91353c44"
+    },
+    {
+      "path": "安装包/Montry-PSD-PSB-Bridge-0.1.9/dist/ui.html",
+      "bytes": 387304,
+      "sha256": "da444f792e4cde6908453c8d040508aa8974516e692c9aedfc54f6b3f5c828ab"
+    },
+    {
+      "path": "安装包/Montry-PSD-PSB-Bridge-0.1.9/manifest.json",
+      "bytes": 391,
+      "sha256": "72fe223e1bd7690671a672a27ae17a0c6135d811d12399f334c53863535c3fac"
+    },
+    {
+      "path": "安装包/Montry-PSD-PSB-Bridge-0.1.9/README.md",
+      "bytes": 541,
+      "sha256": "2ab09847c250d0039d1b3714badb430a83aa5bc1b839e7a4925a512733eee78d"
+    },
+    {
+      "path": "安装包/Montry-PSD-PSB-Bridge-0.1.9/THIRD_PARTY_LICENSES.txt",
+      "bytes": 4842,
+      "sha256": "b1520fc2ac886c1851797d1b82932b71c6b8293cd39fb119c3998654ebc0e57e"
+    },
+    {
+      "path": "安装包/README.md",
+      "bytes": 1048,
+      "sha256": "bc770e13e13a8de4e879fa0cce051629b538b6eb4e1eb6cc35b35155209fe56c"
+    },
+    {
+      "path": "安装包/RELEASE_VALIDATION-0.1.9.json",
+      "bytes": 349,
+      "sha256": "15d709f51e90122c4db92ea8feb01abed0c353865904a0e3887972f26515461e"
+    },
+    {
+      "path": "安装包/SHA256SUMS-0.1.9.txt",
+      "bytes": 98,
+      "sha256": "cc6ac3e67dee64388a1efb9c883b007bd8e2c140ebbebe0ed5e011c45bbd6785"
+    },
+    {
+      "path": "源代码/CHANGELOG.md",
+      "bytes": 2900,
+      "sha256": "69ab37fbd34f9c83c2681f084a3dd3b12a5a9fbf7307aae381e235feabefc0ac"
+    },
+    {
+      "path": "源代码/dist/code.js",
+      "bytes": 52368,
+      "sha256": "471ef60056da8030a45cc84b3114f60e67902b9035fc83fb5f0451fd91353c44"
+    },
+    {
+      "path": "源代码/dist/importer-test.js",
+      "bytes": 40541,
+      "sha256": "6cb4eecb24b81998834fd003f303196d47d8823a342480d278f7cd9be1a25732"
+    },
+    {
+      "path": "源代码/dist/pipeline.cjs",
+      "bytes": 80533,
+      "sha256": "2d284b68c439efa483cb9f6c1fd069da3779797d6f15063bef4d78b6934a7283"
+    },
+    {
+      "path": "源代码/dist/ui.html",
+      "bytes": 387304,
+      "sha256": "da444f792e4cde6908453c8d040508aa8974516e692c9aedfc54f6b3f5c828ab"
+    },
+    {
+      "path": "源代码/HANDOFF-0.1.9.md",
+      "bytes": 1142,
+      "sha256": "5916108a669d072d924075eb07bf1574aabb09dddec8803e1e11a591c636375a"
+    },
+    {
+      "path": "源代码/manifest.json",
+      "bytes": 391,
+      "sha256": "72fe223e1bd7690671a672a27ae17a0c6135d811d12399f334c53863535c3fac"
+    },
+    {
+      "path": "源代码/PACKAGE_MANIFEST.json",
+      "bytes": 18704,
+      "sha256": "f5d3da418d79249b9c45ccdabab63df2bdc06c9cbd5474c5fee56e2efb12813c"
+    },
+    {
+      "path": "源代码/package-lock.json",
+      "bytes": 36861,
+      "sha256": "4273586b4b2996169c624835e63d047252df15fc625f08ae2fac25c57e35e3df"
+    },
+    {
+      "path": "源代码/package.json",
+      "bytes": 1245,
+      "sha256": "3beb9342a4bc97294716eacfa30ba4509ebead54e3533dfb19efb244b384914b"
+    },
+    {
+      "path": "源代码/README.md",
+      "bytes": 5399,
+      "sha256": "8b1289cdb4470bcd79e8deeb51354cf66010336588c8469cf9e57552d678eaea"
+    },
+    {
+      "path": "源代码/samples/hidden-fixture.psb",
+      "bytes": 20946,
+      "sha256": "7beb3a5e6f84ded5d1ca2613fbe229d979fe370f2572e7403e9831bf754af377"
+    },
+    {
+      "path": "源代码/samples/hidden-fixture.psd",
+      "bytes": 20466,
+      "sha256": "7cfe2a31623e83ac6410e27b8f61eb462130cf1061c6e56f475d19cfe84d726d"
+    },
+    {
+      "path": "源代码/samples/layered-fixture.psb",
+      "bytes": 47824,
+      "sha256": "d366ab81dc85f13fa5cea3f1e1aa1cd99c75ce677b09496399f803e2542b8df4"
+    },
+    {
+      "path": "源代码/samples/layered-fixture.psd",
+      "bytes": 46052,
+      "sha256": "2f4ea5ae98d0c2f3f908e3976258b6624cf635c1ff01fec6a78f4c269b272ac3"
+    },
+    {
+      "path": "源代码/scripts/build-cloud.mjs",
+      "bytes": 3865,
+      "sha256": "6f6955c5296c304f40437f16aae5b3afde1b2c90314fff3a8f4ceb79546c03d7"
+    },
+    {
+      "path": "源代码/scripts/build.mjs",
+      "bytes": 1123,
+      "sha256": "832ecbd2ab7c085453f8a1b7d58fb4d06774cfcee1291212450b4c82f3c01073"
+    },
+    {
+      "path": "源代码/scripts/helpers/figma-api-mock.mjs",
+      "bytes": 2617,
+      "sha256": "a32b1268e36ce003a1d4b3ee0b06602c6c8fba680d3723fb8111866c840c03a8"
+    },
+    {
+      "path": "源代码/scripts/inspect-real.mjs",
+      "bytes": 2638,
+      "sha256": "75d3169261c758bf2ecebfcad1fefecbf09dabf03e759290b641927d45423a3f"
+    },
+    {
+      "path": "源代码/scripts/inspect-source.mjs",
+      "bytes": 7313,
+      "sha256": "495afd0e42b5c80dc9721f508e53cc1db468f86fdaa6747b26e171024e097cd9"
+    },
+    {
+      "path": "源代码/scripts/inspect-text-frames.mjs",
+      "bytes": 1587,
+      "sha256": "13ce0a41eaf3cda289aaedbfee420499cc2694a4829a65001fa7f357d39487a0"
+    },
+    {
+      "path": "源代码/scripts/make-comparison.mjs",
+      "bytes": 985,
+      "sha256": "e18c30fabcc975c02956942152c523309e6b29d3539b9ff4977cb25cfd10520e"
+    },
+    {
+      "path": "源代码/scripts/package-release.mjs",
+      "bytes": 4117,
+      "sha256": "e022c3f767aba94ca76fd1e09fddd851e2127a8ff8f29e4c5b74b46102952b5d"
+    },
+    {
+      "path": "源代码/scripts/test-artboards.mjs",
+      "bytes": 5681,
+      "sha256": "26c69e636756329145484cf1de39404fe0a402776f55465c91b91f890025fab8"
+    },
+    {
+      "path": "源代码/scripts/test-bridge.mjs",
+      "bytes": 18119,
+      "sha256": "252e6e0200ba25b21a9bd763ff49553b6032a3842e2a976cbaaf1603af5e7844"
+    },
+    {
+      "path": "源代码/scripts/test-diagnostics.mjs",
+      "bytes": 4909,
+      "sha256": "bff39d0b5f4afb3a6f41416d7d742a8c7cdc842168456262052daf6482009a09"
+    },
+    {
+      "path": "源代码/scripts/test-fixtures.mjs",
+      "bytes": 14936,
+      "sha256": "cf4ce2a97314b9c430f0a908c91000cdc1c57bf3a16f6befbd94c24627d9d596"
+    },
+    {
+      "path": "源代码/scripts/test-font-search.mjs",
+      "bytes": 19926,
+      "sha256": "77e8b7dab45e84d72ac98074f4cec590dc0ab2131577152659e70a732d3ade45"
+    },
+    {
+      "path": "源代码/scripts/test-hidden.mjs",
+      "bytes": 8355,
+      "sha256": "14be9f955ae86971ea780f4689755dfe82800e40199c2d2ff0282a8046d12e3d"
+    },
+    {
+      "path": "源代码/scripts/test-importer.mjs",
+      "bytes": 11083,
+      "sha256": "9431cdd765d3735ffb3e3a3b62b17ba735ef8b144e01be35b527835edac0c0ba"
+    },
+    {
+      "path": "源代码/scripts/test-input-guard.mjs",
+      "bytes": 3297,
+      "sha256": "28592dfe44a2c3dfeb37c69496bc62650764f1516860fd3f56b9bbe0e06edd9e"
+    },
+    {
+      "path": "源代码/scripts/test-no-reference.mjs",
+      "bytes": 17018,
+      "sha256": "624741958c06a8448f83968933931cb2c9914bba69dfea6c7ae9a8031391adaa"
+    },
+    {
+      "path": "源代码/scripts/test-queue-host.mjs",
+      "bytes": 15015,
+      "sha256": "c0b1c9ad6d8440140e7ec491c236ae5e22dbc6ef7aff0bf5da35f1717060c6e1"
+    },
+    {
+      "path": "源代码/scripts/test-queue-ui.mjs",
+      "bytes": 30874,
+      "sha256": "c380dda87a11aa4617e40d198dbbc82227a8b860b244942a3b7d423da25e85cd"
+    },
+    {
+      "path": "源代码/scripts/test-raster-effects.mjs",
+      "bytes": 5227,
+      "sha256": "31b6f68cc54ea81faa9c36ec41bd2336dafb5095c05b8fc1aaa9adc09fc51d0e"
+    },
+    {
+      "path": "源代码/scripts/test-real-artboards.mjs",
+      "bytes": 2597,
+      "sha256": "c3dfafccc38fe6285a4beb555e10953fd00d1f10dccd37f781a447b27827c6cf"
+    },
+    {
+      "path": "源代码/scripts/test-real-files.mjs",
+      "bytes": 5076,
+      "sha256": "43533dd67a3ffcf5771901a73a875febc85ca52bcd3f4f015c900f35e0686a54"
+    },
+    {
+      "path": "源代码/scripts/test-real-text.mjs",
+      "bytes": 7274,
+      "sha256": "6255c8ae59b675b462b8332c903621bd1f361b0f533825e5aabed3f8bf4f28b5"
+    },
+    {
+      "path": "源代码/scripts/test-source-relay.mjs",
+      "bytes": 1858,
+      "sha256": "8c745e13dc51f2780e518fec664f1286ea1d176da8849aa179fe6c4e4c934126"
+    },
+    {
+      "path": "源代码/scripts/test-source-reset.mjs",
+      "bytes": 34348,
+      "sha256": "6bf61c83cb456e4187919eb7683941c8772dab2efff079519a56ed692ab46fca"
+    },
+    {
+      "path": "源代码/scripts/test-text-paths.mjs",
+      "bytes": 6220,
+      "sha256": "2ac64118b33da50df52fe2ea64f67a522c0b22349f0c9f464dd3d6a0b4c77052"
+    },
+    {
+      "path": "源代码/scripts/test-ui-transport.mjs",
+      "bytes": 6951,
+      "sha256": "282edbd9d9e45d2b7d9af4c81e37c37c8dfc6746128c3350929fbc703353a475"
+    },
+    {
+      "path": "源代码/scripts/test-ui.mjs",
+      "bytes": 14461,
+      "sha256": "f0ae2fed966736b0565b455d0841f6b2999bec8f3ca07199e1e028225ca4d400"
+    },
+    {
+      "path": "源代码/scripts/test-vector-recovery.mjs",
+      "bytes": 3640,
+      "sha256": "5e6d8f3297602f4bebb1d92eb324b5df5ed21bf5a49bd50da181b3e54c6e5e75"
+    },
+    {
+      "path": "源代码/scripts/validate-release.mjs",
+      "bytes": 1711,
+      "sha256": "4fa21759d491d12d0d72a99f735bef31eb5ba1aec57733f0a9114806a289bf46"
+    },
+    {
+      "path": "源代码/src/code.ts",
+      "bytes": 11743,
+      "sha256": "74eadfbe2241579ed03e1f49f13983f95435f8a98f836d5e5aad98e53d3c2657"
+    },
+    {
+      "path": "源代码/src/diagnostics.js",
+      "bytes": 4664,
+      "sha256": "bfcd2b6ef37b1ded0bb0b3b0da2bc9d920fa72490d580d66e2e176577f515de7"
+    },
+    {
+      "path": "源代码/src/font-search.ts",
+      "bytes": 676,
+      "sha256": "ed1148e2a4df4a29ecdafc518d2707420445d096955c1abe582ade7fcb6b5dfe"
+    },
+    {
+      "path": "源代码/src/importer.ts",
+      "bytes": 37736,
+      "sha256": "abb2dd917db5177233b5bfae6c3d9c76414a659da968b7db838be2eeb2e54c3f"
+    },
+    {
+      "path": "源代码/src/normalize.ts",
+      "bytes": 22932,
+      "sha256": "38cfa4c7aae2995504b7135967c97976181cea792a56905188494d90c22eba94"
+    },
+    {
+      "path": "源代码/src/pipeline.ts",
+      "bytes": 5350,
+      "sha256": "2e17c627db930b0dace71b014d2b2c939003a1ffc19aefc6addd5e00712b24f6"
+    },
+    {
+      "path": "源代码/src/png.ts",
+      "bytes": 1923,
+      "sha256": "85e571a0bf2a79a93c141518e9bd6f5ddc57b995de6683b539a67ed79a7cff0f"
+    },
+    {
+      "path": "源代码/src/queue.ts",
+      "bytes": 1782,
+      "sha256": "720fab699273685495a323b0e87146cac6b06cd4321c5824fb6bbd2e02466bcb"
+    },
+    {
+      "path": "源代码/src/raster-effects.ts",
+      "bytes": 6906,
+      "sha256": "11651dc20e5dde79b940febb89acda0be228fca50ae19b75d1b49a8d918a6bba"
+    },
+    {
+      "path": "源代码/src/raster.ts",
+      "bytes": 5006,
+      "sha256": "31a654dc88c35e539f6ca3e8a425a901b7391d5297f983fc3b6cd6f751a244cb"
+    },
+    {
+      "path": "源代码/src/styles.ts",
+      "bytes": 11440,
+      "sha256": "3cd3444bb75e8345fcb700009bad9cc225ed1d1c2aac1c82eeeb081ff2f5d4ff"
+    },
+    {
+      "path": "源代码/src/text-paths.ts",
+      "bytes": 5179,
+      "sha256": "8325d1726fe3ea2ce0cd0cb18612ebe002a1d28efbb1ef05cc686076c028035c"
+    },
+    {
+      "path": "源代码/src/types.ts",
+      "bytes": 3368,
+      "sha256": "d527fbd047e64fa88374087cb41299098b29475b18044f1d96ce428115e2c6c4"
+    },
+    {
+      "path": "源代码/src/ui.html",
+      "bytes": 16619,
+      "sha256": "6063eeb0453b5ad66f0e0b068688c03fd541fcc64e6f2894e792632a4d9271dc"
+    },
+    {
+      "path": "源代码/src/ui.ts",
+      "bytes": 38616,
+      "sha256": "4ac5acb281fbfaa3b39eec997623d6a3334f6b0934a4b01e5435c3374d4064c3"
+    },
+    {
+      "path": "源代码/src/vector-shapes.ts",
+      "bytes": 3256,
+      "sha256": "6401608aae31bd0f4c1e595001cc8e22b2f3d80fb6a5655685270f6a537738e8"
+    },
+    {
+      "path": "源代码/TEST_REPORT.md",
+      "bytes": 3436,
+      "sha256": "ce4ac2e41268d141028ab3768790dd5444bfc952544d2ce6621b4106b49314d2"
+    },
+    {
+      "path": "源代码/test-output/artboards-tests.json",
+      "bytes": 643,
+      "sha256": "c5fe4509e8380aac4265d0e394067d89a597aca156c3332d8dae85f0e79a3465"
+    },
+    {
+      "path": "源代码/test-output/bridge-tests.json",
+      "bytes": 2487,
+      "sha256": "a456316918a2b0e5f6efcb26c657f3c926ce3bc89bfeea3711b27f835ecc8205"
+    },
+    {
+      "path": "源代码/test-output/diagnostics-tests.json",
+      "bytes": 786,
+      "sha256": "cea36b65a988b9b9f773591823b2e880c105171af8e7e144552b640e91b94e84"
+    },
+    {
+      "path": "源代码/test-output/final-browser-queue-ui-019.log",
+      "bytes": 3206,
+      "sha256": "c7ba3417da5dd6e3632d62766323756700664364563f3919278ed0b440f7280e"
+    },
+    {
+      "path": "源代码/test-output/final-browser-ui-019.log",
+      "bytes": 1887,
+      "sha256": "4ca91df22f7280a8186a337d7a38966dac91beeb22c2d482039eaf0eae33a948"
+    },
+    {
+      "path": "源代码/test-output/final-build-019.log",
+      "bytes": 39,
+      "sha256": "c8755ed82561d8e693c0561d2c181076e34640b8f690fc1ca3b8a7f3c4e4b00a"
+    },
+    {
+      "path": "源代码/test-output/final-real-artboards-019.log",
+      "bytes": 1641,
+      "sha256": "094bf5d0ea648f2b40fb37e7e4bdb7b8e005600cf98ce249ac7329af4f7d548e"
+    },
+    {
+      "path": "源代码/test-output/final-real-files-019.log",
+      "bytes": 897,
+      "sha256": "6b547f8df979544a30f38b42b403a172661cbc7cd0021b6c78f28c04f25ed277"
+    },
+    {
+      "path": "源代码/test-output/final-real-text-019.log",
+      "bytes": 2114,
+      "sha256": "0f4890c0588b8b2bcc19fd276434785e9acd20661b734ba3872995358852fef6"
+    },
+    {
+      "path": "源代码/test-output/final-test-artboards-019.log",
+      "bytes": 512,
+      "sha256": "c464e4e88c4ec41b5d014815c6291c91d813ab3b777adc04b533d0dc4bd2408d"
+    },
+    {
+      "path": "源代码/test-output/final-test-bridge-019.log",
+      "bytes": 2487,
+      "sha256": "a456316918a2b0e5f6efcb26c657f3c926ce3bc89bfeea3711b27f835ecc8205"
+    },
+    {
+      "path": "源代码/test-output/final-test-diagnostics-019.log",
+      "bytes": 787,
+      "sha256": "2de2cdaab55fc5008afb13c76cc37dc38d12a2605b55e1f0c7a2762d35d4fe2c"
+    },
+    {
+      "path": "源代码/test-output/final-test-fixtures-019.log",
+      "bytes": 666,
+      "sha256": "f08fb1b8ccc7d8deb9765c7eff762626b5b1c5448527249868a4421616d98970"
+    },
+    {
+      "path": "源代码/test-output/final-test-font-search-019.log",
+      "bytes": 1808,
+      "sha256": "419e74de87ef275ba46163a316737cc42cd6ab147794a3c5ca44af6a1f277c59"
+    },
+    {
+      "path": "源代码/test-output/final-test-hidden-019.log",
+      "bytes": 1004,
+      "sha256": "1554afce11e1195459501e4db8c242521e7ac8fa9aed285df1484d97396a1e00"
+    },
+    {
+      "path": "源代码/test-output/final-test-importer-019.log",
+      "bytes": 1129,
+      "sha256": "302a0c0bda7a9fbae3fbedd84c3d7cba8ac34a612a24cb04eeca83f0000ff588"
+    },
+    {
+      "path": "源代码/test-output/final-test-input-guard-019.log",
+      "bytes": 703,
+      "sha256": "9953b8147fe3671f8b95d6a9e14fb27a2d96c6f992736d981a5e23aea4ef660c"
+    },
+    {
+      "path": "源代码/test-output/final-test-no-reference-019.log",
+      "bytes": 1720,
+      "sha256": "3e6dd6d25cbaff7ba620509ef1c5f6eee98f53e2861a4bca80b7f0a1b8cff2d0"
+    },
+    {
+      "path": "源代码/test-output/final-test-queue-host-019.log",
+      "bytes": 1519,
+      "sha256": "9052eaeef9fd91f1caa6d17937c92b1b1279443601056c7eaf712fed5eb7255d"
+    },
+    {
+      "path": "源代码/test-output/final-test-raster-effects-019.log",
+      "bytes": 186,
+      "sha256": "30bd8e234df1d729b7b128a4ccefa4f1b0f2d6512073f85b107ef36213ca9f08"
+    },
+    {
+      "path": "源代码/test-output/final-test-source-reset-019.log",
+      "bytes": 4324,
+      "sha256": "0b2fcd6b0f0646d8ebd7dafb4a57d3edfc0cc98a13a68db7cd61346ea78a75f2"
+    },
+    {
+      "path": "源代码/test-output/final-test-text-paths-019.log",
+      "bytes": 164,
+      "sha256": "e0b4323679ad1916a62b185120a8c7bc43571bad74dc241d4911755b49bf77e3"
+    },
+    {
+      "path": "源代码/test-output/final-test-ui-transport-019.log",
+      "bytes": 1192,
+      "sha256": "eb15e103bb642acbd1fa4eaf84832838f87bfb59a0a8ea8acf36fab0a0120ff9"
+    },
+    {
+      "path": "源代码/test-output/final-test-vector-recovery-019.log",
+      "bytes": 298,
+      "sha256": "b876bd454d3a99eabee17a51b1399349609224c32b681b7ddf27a65aea7c3e87"
+    },
+    {
+      "path": "源代码/test-output/final-typecheck-019.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "源代码/test-output/final-validation-019.json",
+      "bytes": 3051,
+      "sha256": "7121cbb23504b1b7b6596d64cb1268635663765f690566f679aed93a839274be"
+    },
+    {
+      "path": "源代码/test-output/fixture-tests.json",
+      "bytes": 665,
+      "sha256": "c73df6ed1e37da7c9ee1bbc831dee7aef5a32f788d7da6962663a13a31f3253c"
+    },
+    {
+      "path": "源代码/test-output/font-search-tests.json",
+      "bytes": 1807,
+      "sha256": "f2fb2afecd263ced679cf258eab108aa64f33cde40c7667a04dfecc178483181"
+    },
+    {
+      "path": "源代码/test-output/hidden-tests.json",
+      "bytes": 1003,
+      "sha256": "79740763d4db2e3f3fc0eaf6b25af9bced3f5ec9fc434e8d86945d47c31d876c"
+    },
+    {
+      "path": "源代码/test-output/importer-tests.json",
+      "bytes": 1195,
+      "sha256": "d986e114f5df3adf8af4a16029f8e15e862a12e045f5f61e228ee8b5c3c682ef"
+    },
+    {
+      "path": "源代码/test-output/input-guard-tests.json",
+      "bytes": 702,
+      "sha256": "ca986e7cd917fce945a889401bee4232f3ebdf50b267bd6fc43d8502f6eef8d0"
+    },
+    {
+      "path": "源代码/test-output/no-reference-tests.json",
+      "bytes": 1719,
+      "sha256": "599ef2de12baa28fea077c53d41997ef05838e1387b0fbb886c578a6b2eff3eb"
+    },
+    {
+      "path": "源代码/test-output/queue-host-tests.json",
+      "bytes": 1436,
+      "sha256": "68219c412a15a6ea540fda77171780074e9ac8aab8f03225b6474573b0b67c28"
+    },
+    {
+      "path": "源代码/test-output/queue-ui-tests.json",
+      "bytes": 1802,
+      "sha256": "ddca8406bf48ffae6e7376bf04ad2a6fb4db4627e1a33e3ba1f1b1b240027406"
+    },
+    {
+      "path": "源代码/test-output/real-artboards-tests.json",
+      "bytes": 2912,
+      "sha256": "3658cec252c51049d7b90e546e1d5e4c8b2a456d3fd15c0f6160d4d762cafde9"
+    },
+    {
+      "path": "源代码/test-output/real-text-tests.json",
+      "bytes": 3964,
+      "sha256": "56dffe04487fdb71c08d746083eded2c5795d381b77ee6d86b4a7f1ffc117ee6"
+    },
+    {
+      "path": "源代码/test-output/real-text/JX主图1-新配件.psd.json",
+      "bytes": 1172,
+      "sha256": "3ca8c4ddc2229a76fbb527ec8c9234fb1f62cbeec2bc7b7c8558e9e4a2b8f3f4"
+    },
+    {
+      "path": "源代码/test-output/real-text/JXP主图1-新配件.psd.json",
+      "bytes": 1021,
+      "sha256": "5af68122ab95a11f5d2a55ef0fcc22987f769a20b268af1755226ed63afe3e4c"
+    },
+    {
+      "path": "源代码/test-output/real-text/JXU主图1.psd.json",
+      "bytes": 1011,
+      "sha256": "ac2382c260bab30f44193437d69fa91ef3f9ab1b18d36832ff9beeb317f74e45"
+    },
+    {
+      "path": "源代码/test-output/real/JX主图1-新配件.psd.result.json",
+      "bytes": 3114,
+      "sha256": "431c8f4066cab53d237267bb721226bee4985921a0ce68d119c37879748c9939"
+    },
+    {
+      "path": "源代码/test-output/real/JXP主图1-新配件.psd.result.json",
+      "bytes": 3115,
+      "sha256": "95c9d5708aa8beca9a30d29b59ae2af9c173e026a4a8fa9f52fe8041944745df"
+    },
+    {
+      "path": "源代码/test-output/real/JXU主图1.psd.result.json",
+      "bytes": 3278,
+      "sha256": "69a279d70c1dbc67747f672eb97df111e7cdb997dbd2ac09a4ee2de8bcc97fdc"
+    },
+    {
+      "path": "源代码/test-output/source-reset-tests.json",
+      "bytes": 2443,
+      "sha256": "72910a8469381573842655e62428451c43d51f7641597cc0d16f4aa28e14784e"
+    },
+    {
+      "path": "源代码/test-output/ui-tests.json",
+      "bytes": 1886,
+      "sha256": "40be030a6b60d2f2295cb86aefdd159789c9e309e64232e84d23d92f3eae1c75"
+    },
+    {
+      "path": "源代码/test-output/ui-transport-tests.json",
+      "bytes": 1191,
+      "sha256": "b17efaca364bd343b22e0712bb35c0252ead02eaf4f8f03ab10ef09349b828c2"
+    },
+    {
+      "path": "源代码/test-output/vector-recovery-tests.json",
+      "bytes": 334,
+      "sha256": "d372bad266938d3bf0d06d6fcec2475419d070063e949076f68f07acabc90194"
+    },
+    {
+      "path": "源代码/THIRD_PARTY_LICENSES.txt",
+      "bytes": 4842,
+      "sha256": "b1520fc2ac886c1851797d1b82932b71c6b8293cd39fb119c3998654ebc0e57e"
+    },
+    {
+      "path": "源代码/tsconfig.json",
+      "bytes": 267,
+      "sha256": "e9c0706823cc69a908e411e52e68da12556f442b5ad30a02b1f54f85e6ac7d1a"
+    },
+    {
+      "path": "HANDOFF-0.1.9.md",
+      "bytes": 2311,
+      "sha256": "d493d87db73b03fdb93dc17317b4e650d54ac423edb7e1e7520aa6482798d291"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3055,
+      "sha256": "1f9ff5dcd91ceb875e9bb7f66a4683e0e779ec2d39aba38395eabd624b96e778"
+    }
+  ]
+}

@@ -11,8 +11,8 @@
   ],
   "bundle": {
     "path": "dist\\code.js",
-    "bytes": 49100,
-    "sha256": "82122395f007bad9f5aaf179bf596041ab545413eda31c29c4d59640c2b405bb"
+    "bytes": 52368,
+    "sha256": "471ef60056da8030a45cc84b3114f60e67902b9035fc83fb5f0451fd91353c44"
   },
   "tests": [
     {

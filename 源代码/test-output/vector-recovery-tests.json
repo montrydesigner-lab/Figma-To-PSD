@@ -1,0 +1,10 @@
+{
+  "passed": 5,
+  "tests": [
+    "Uncached 16-bit shape and parent bounds recovered at original 4600x4000 coordinates without decoding nonexistent pixels",
+    "Tight cubic extrema",
+    "Open stroke-only shape and disabled fill",
+    "Unsupported Boolean operations reported",
+    "Existing cached shapes retain raster import"
+  ]
+}

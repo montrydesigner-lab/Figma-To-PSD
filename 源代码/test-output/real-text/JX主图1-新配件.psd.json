@@ -1,0 +1,58 @@
+{
+  "file": "JX主图1-新配件.psd",
+  "paragraphBoxes": [
+    {
+      "id": 6213,
+      "width": 1421.29114,
+      "height": 168.93771,
+      "characters": 107,
+      "type": "TEXT",
+      "path": false
+    },
+    {
+      "id": 6772,
+      "width": 684.37018,
+      "height": 168.93771,
+      "characters": 107,
+      "type": "TEXT",
+      "path": false
+    }
+  ],
+  "stars": [
+    {
+      "id": 6753,
+      "oldFontSize": 64.04718572098237,
+      "newFontSize": 37.33950927533272,
+      "ratio": 0.583,
+      "sourceGlyph": [
+        1386,
+        1191,
+        15,
+        16
+      ],
+      "measuredInk": {
+        "width": 16,
+        "height": 16
+      }
+    },
+    {
+      "id": 6637,
+      "oldFontSize": 128.7329310353843,
+      "newFontSize": 75.05129879362904,
+      "ratio": 0.583,
+      "sourceGlyph": [
+        4459,
+        3339,
+        31,
+        31
+      ],
+      "measuredInk": {
+        "width": 31,
+        "height": 31
+      }
+    }
+  ],
+  "pathNodeCount": 0,
+  "nestedBackupVerified": true,
+  "scope": "Actual PSD text metadata through normalization and Plugin API mock; native Canvas font metrics for star anchoring. Not live Figma rendering."
+}

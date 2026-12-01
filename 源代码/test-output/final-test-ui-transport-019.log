@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "runtime": "Node VM executing bundled real UI source; minimal DOM, synthetic tiny pipeline and host; no Figma or browser rendering validation",
+  "tests": [
+    "Tiny transport flow accepts correlated null-source ACKs and releases the completed source",
+    "Tiny transport flow accepts correlated parent-source ACKs and releases the completed source",
+    "Tiny transport flow accepts correlated self-source ACKs and releases the completed source",
+    "Tiny transport flow accepts correlated relay-source ACKs and releases the completed source",
+    "Cancel stalled ping, reject guessed/unknown/malformed ACKs, ignore late success, then safely restart",
+    "Cancel stalled begin, reject guessed/unknown/malformed ACKs, ignore late success, then safely restart",
+    "Cancel stalled asset, reject guessed/unknown/malformed ACKs, ignore late success, then safely restart",
+    "Cancel stalled import, reject guessed/unknown/malformed ACKs, ignore late success, then safely restart",
+    "Unresponsive ping stops before conversion (production timers accelerated to 300ms)",
+    "Unresponsive begin stops before conversion (production timers accelerated to 300ms)"
+  ]
+}

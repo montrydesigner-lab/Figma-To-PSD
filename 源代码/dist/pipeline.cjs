@@ -27,7 +27,7 @@ __export(pipeline_exports, {
 module.exports = __toCommonJS(pipeline_exports);
 var import_ag_psd2 = require("ag-psd");
 
-// node_modules/fflate/esm/index.mjs
+// ../Montry-PSD-PSB-Bridge-0.1.7/node_modules/.pnpm/fflate@0.8.2/node_modules/fflate/esm/index.mjs
 var import_module = require("module");
 var require2 = (0, import_module.createRequire)("/");
 var Worker;
@@ -1160,6 +1160,9 @@ function bakeOverlays(rgba, width, height, offsetX, offsetY, fullWidth, fullHeig
 // src/text-paths.ts
 var import_engineData = require("ag-psd/dist/engineData");
 var import_engineData2 = require("ag-psd/dist/engineData2");
+function isAreaTextFrame(text, path = text.textPath) {
+  return path?.data?.type === 1 || Boolean(text.shapeType === "box" && path?.data?.textRange?.length === 2 && path.data.textRange.every((v) => v < 0));
+}
 function utf16Literals(data) {
   const output = [];
   let count = 0;
@@ -1221,6 +1224,7 @@ function recoverTextPaths(psd) {
       const text = layer.text;
       if (text.textPath || text.index == null) continue;
       const path = frames?.[text.index]?.path;
+      if (isAreaTextFrame(text, path)) continue;
       const points = path?.bezierCurve?.controlPoints;
       if (!points?.length || points.length % 8 || !points.every(Number.isFinite)) continue;
       text.textPath = path;
@@ -1232,6 +1236,7 @@ function recoverTextPaths(psd) {
   }
 }
 function normalizeTextPath(text) {
+  if (isAreaTextFrame(text)) return void 0;
   const path = text.textPath;
   const points = path?.bezierCurve?.controlPoints;
   if (!points?.length || points.length % 8 || !points.every(Number.isFinite)) return void 0;
@@ -1252,6 +1257,67 @@ function normalizeTextPath(text) {
   return { segments, reversed: path?.data.pathData?.reversed === true, textRange: path?.data.textRange?.slice() };
 }
 
+// src/vector-shapes.ts
+function extrema(a, b, c, d) {
+  const A = -a + 3 * b - 3 * c + d, B = 2 * (a - 2 * b + c), C = b - a;
+  const roots = [];
+  if (Math.abs(A) < 1e-12) {
+    if (Math.abs(B) > 1e-12) roots.push(-C / B);
+  } else {
+    const disc = B * B - 4 * A * C;
+    if (disc >= 0) {
+      const s = Math.sqrt(disc);
+      roots.push((-B + s) / (2 * A), (-B - s) / (2 * A));
+    }
+  }
+  return [a, d, ...roots.filter((t) => t > 0 && t < 1).map((t) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d)];
+}
+function vectorShapeGeometry(layer) {
+  const mask = layer.vectorMask;
+  if (!mask || mask.disable || mask.invert || mask.fillStartsWithAllPixels || !mask.paths.length) return;
+  if (mask.paths.some((p) => p.operation && p.operation !== "combine")) return;
+  if (mask.paths.reduce((n, p) => n + p.knots.length, 0) > 1e5) return;
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const path of mask.paths) {
+    if (!path.knots.length || path.knots.some((k) => k.points.length !== 6 || !k.points.every(Number.isFinite))) return;
+    const knots = path.knots;
+    for (let i2 = 0; i2 < knots.length; i2++) {
+      const p = knots[i2].points;
+      left = Math.min(left, p[2]);
+      right = Math.max(right, p[2]);
+      top = Math.min(top, p[3]);
+      bottom = Math.max(bottom, p[3]);
+      if (i2 === knots.length - 1 && path.open) continue;
+      const q = knots[(i2 + 1) % knots.length].points;
+      const xs = extrema(p[2], p[4], q[0], q[2]), ys = extrema(p[3], p[5], q[1], q[3]);
+      left = Math.min(left, ...xs);
+      right = Math.max(right, ...xs);
+      top = Math.min(top, ...ys);
+      bottom = Math.max(bottom, ...ys);
+    }
+  }
+  if (![left, top, right, bottom].every(Number.isFinite)) return;
+  const paths = mask.paths.map((path) => {
+    const first = path.knots[0].points;
+    let data = `M ${first[2] - left} ${first[3] - top}`;
+    for (let i2 = 0; i2 < path.knots.length - (path.open ? 1 : 0); i2++) {
+      const p = path.knots[i2].points, q = path.knots[(i2 + 1) % path.knots.length].points;
+      data += ` C ${p[4] - left} ${p[5] - top} ${q[0] - left} ${q[1] - top} ${q[2] - left} ${q[3] - top}`;
+    }
+    if (!path.open) data += " Z";
+    return { data, windingRule: path.open ? "NONE" : path.fillRule === "even-odd" ? "EVENODD" : "NONZERO" };
+  });
+  return { x: left, y: top, width: Math.max(0.01, right - left), height: Math.max(0.01, bottom - top), paths };
+}
+function vectorContentPaint(content, width, height) {
+  if (content?.type === "color") return solidPaint(content.color);
+  if (content?.type === "solid") return gradientPaint(content, content, width, height);
+  return void 0;
+}
+function needsVectorRecovery(layer) {
+  return Boolean((layer.vectorFill || layer.vectorStroke) && layer.vectorMask && !((layer.right ?? 0) > (layer.left ?? 0) && (layer.bottom ?? 0) > (layer.top ?? 0)));
+}
+
 // src/normalize.ts
 var isFiniteBounds = (b) => [b.x, b.y, b.width, b.height].every(Number.isFinite);
 var drawableBounds = (b) => isFiniteBounds(b) && b.width > 0 && b.height > 0;
@@ -1260,6 +1326,10 @@ function layerBounds(layer, dpi) {
   if (rect) return { x: rect.left, y: rect.top, width: rect.right - rect.left, height: rect.bottom - rect.top };
   let x2 = number(layer.left), y = number(layer.top);
   let width = number(layer.right, x2) - x2, height = number(layer.bottom, y) - y;
+  if (needsVectorRecovery(layer)) {
+    const geometry = vectorShapeGeometry(layer);
+    if (geometry) ({ x: x2, y, width, height } = geometry);
+  }
   if (layer.children?.length) {
     const children = layer.children.map((c) => layerBounds(c, dpi)).filter(drawableBounds);
     if (children.length) {
@@ -1298,8 +1368,14 @@ function fontInfo(postScript) {
   style = style.replace(/MT$/, "").replace(/([a-z])([A-Z])/g, "$1 $2") || "Regular";
   return { fontPostScript: postScript, fontFamily: family, fontStyle: style };
 }
-function textStyle(style, overlays, baseSize, fillOpacity = 1) {
-  const fontSize = Math.max(0.01, number(style.fontSize, baseSize));
+function scriptSize(style, baseSize, text) {
+  const size = number(style.fontSize, baseSize);
+  const ratio = style.fontBaseline === 1 ? number(text.superscriptSize, 0.583) : style.fontBaseline === 2 ? number(text.subscriptSize, 0.583) : 1;
+  return Math.max(0.01, size * (ratio > 0 ? ratio : 1));
+}
+function textStyle(style, overlays, baseSize, fillOpacity, text) {
+  const rawSize = Math.max(0.01, number(style.fontSize, baseSize));
+  const fontSize = scriptSize(style, baseSize, text);
   let font = fontInfo(style.font?.name);
   if (style.fauxBold || style.fauxItalic) {
     const suffix = [style.fauxBold ? "Bold" : "", style.fauxItalic ? "Italic" : ""].filter(Boolean).join(" ");
@@ -1315,6 +1391,8 @@ function textStyle(style, overlays, baseSize, fillOpacity = 1) {
     textDecoration: style.underline ? "UNDERLINE" : style.strikethrough ? "STRIKETHROUGH" : "NONE",
     textCase: style.fontCaps === 2 ? "UPPER" : style.fontCaps === 1 ? "SMALL_CAPS" : "ORIGINAL",
     baselineShift: number(style.baselineShift),
+    fontBaseline: number(style.fontBaseline),
+    ...style.fontBaseline === 1 ? { scriptOffset: rawSize * number(text.superscriptPosition, 0.333) } : style.fontBaseline === 2 ? { scriptOffset: -rawSize * number(text.subscriptPosition, 0.333) } : {},
     horizontalScale: number(style.horizontalScale, 1),
     verticalScale: number(style.verticalScale, 1)
   };
@@ -1324,9 +1402,9 @@ function normalizeText(text, overlays = [], dpi = 72, fillOpacity = 1) {
   const base = { ...text.styleRuns?.[0]?.style || {}, ...text.style || {} };
   const baseSize = Math.max(0.01, number(base.fontSize, 16));
   const result = {
-    ...textStyle(base, overlays, baseSize, fillOpacity),
+    ...textStyle(base, overlays, baseSize, fillOpacity, text),
     characters,
-    fontSize: baseSize,
+    fontSize: scriptSize(base, baseSize, text),
     transform: text.transform?.slice(0, 6),
     shapeType: text.shapeType,
     path: normalizeTextPath(text),
@@ -1345,7 +1423,7 @@ function normalizeText(text, overlays = [], dpi = 72, fillOpacity = 1) {
     let start = 0;
     result.runs = text.styleRuns.map((run) => {
       const end = Math.min(characters.length, start + Math.max(0, run.length));
-      const normalized = { start, end, ...textStyle({ ...base, ...run.style }, overlays, baseSize, fillOpacity) };
+      const normalized = { start, end, ...textStyle({ ...base, ...run.style }, overlays, baseSize, fillOpacity, text) };
       start = end;
       return normalized;
     }).filter((run) => run.end > run.start);
@@ -1403,7 +1481,7 @@ async function normalizePsd(psd, name, options, rasterize, onProgress) {
     const id = source.id != null ? `${path}-${source.id}` : path;
     let bounds = layerBounds(source, dpi);
     const nativeText = Boolean(source.text);
-    const isGroup = Array.isArray(source.children);
+    const isGroup = Array.isArray(source.children) || Boolean(source.artboard);
     if (!drawableBounds(bounds) && source.vectorFill && !source.vectorMask) bounds = { x: 0, y: 0, width: psd.width, height: psd.height };
     const node = {
       id,
@@ -1439,17 +1517,37 @@ async function normalizePsd(psd, name, options, rasterize, onProgress) {
       node.children = [];
       const childOverlays = styles.fills.length && source.effects ? [...groupOverlays, { effects: source.effects, ...bounds }] : groupOverlays;
       if (styles.fills.length) addIssue(node, "GROUP_OVERLAY_PROPAGATION", "\u7EC4\u7684\u989C\u8272/\u6E10\u53D8\u53E0\u52A0\u6309\u7EC4\u5750\u6807\u6620\u5C04\u5230\u5B50\u56FE\u5C42\uFF0C\u4EE5\u4FDD\u7559\u6587\u5B57\u7F16\u8F91\u6027\uFF1B\u534A\u900F\u660E\u56FE\u5C42\u4EA4\u53E0\u548C\u7279\u6B8A\u6DF7\u5408\u53EF\u80FD\u6709\u5DEE\u5F02\u3002");
-      for (let index = 0; index < source.children.length; index++) {
+      for (let index = 0; index < (source.children || []).length; index++) {
         const child = await convert(source.children[index], `${path}.${index}`, visible && inheritedVisible, childOverlays);
         if (child) node.children.push(child);
       }
     } else {
+      const recoveredShape = !source.text && needsVectorRecovery(source) ? vectorShapeGeometry(source) : void 0;
+      if (recoveredShape) {
+        const fill = vectorContentPaint(source.vectorFill, bounds.width, bounds.height);
+        const stroke = source.vectorStroke;
+        if (fill || stroke?.strokeEnabled) {
+          node.kind = "shape";
+          node.vectorPaths = recoveredShape.paths;
+          node.fills = stroke?.fillEnabled === false ? [] : [...overlayFills, ...fill ? [{ ...fill, opacity: clamp(number(source.fillOpacity, 1)) }] : []];
+          if (stroke?.strokeEnabled) {
+            const paint = vectorContentPaint(stroke.content, bounds.width, bounds.height);
+            if (paint) {
+              node.strokes = [{ ...paint, opacity: clamp(number(stroke.opacity, 1)), blendMode: blendMode(stroke.blendMode) }];
+              node.strokeWeight = unitPixels(stroke.lineWidth, dpi);
+              node.strokeAlign = stroke.lineAlignment === "inside" ? "INSIDE" : stroke.lineAlignment === "outside" ? "OUTSIDE" : "CENTER";
+            } else addIssue(node, "VECTOR_STROKE_UNSUPPORTED", "\u77E2\u91CF\u63CF\u8FB9\u586B\u5145\u65E0\u6CD5\u6620\u5C04\uFF0C\u8BF7\u5BF9\u7167\u539F\u7A3F\u3002");
+            if (stroke.lineDashSet?.length) addIssue(node, "VECTOR_DASH_APPROXIMATION", "\u77E2\u91CF\u865A\u7EBF\u91C7\u7528\u5B9E\u7EBF\u8FD1\u4F3C\uFF0C\u8BF7\u5BF9\u7167\u539F\u7A3F\u3002");
+          }
+          addIssue(node, "VECTOR_SHAPE_RECOVERED", "\u5F62\u72B6\u6CA1\u6709\u7F13\u5B58\u50CF\u7D20\uFF0C\u5DF2\u4ECE\u539F\u59CB\u8D1D\u585E\u5C14\u8DEF\u5F84\u6062\u590D\u53EF\u7F16\u8F91\u77E2\u91CF\u3001\u586B\u5145\u53CA\u63CF\u8FB9\u3002", "info");
+        }
+      }
       if (source.text) {
         node.text = normalizeText(source.text, overlayFills, dpi, clamp(number(source.fillOpacity, 1)));
         node.fills = node.text.fill;
         node.metadata.sourceText = cleanMetadata(source.text);
         if (source.text.warp?.style && source.text.warp.style !== "none") node.unsupported.push("\u6587\u5B57\u53D8\u5F62\u4E0D\u80FD\u5728 Figma \u539F\u751F\u6587\u5B57\u4E0A\u5B8C\u5168\u8FD8\u539F\uFF0C\u5DF2\u4FDD\u7559\u539F\u59CB\u50CF\u7D20\u526F\u672C");
-        if (source.text.textPath && !node.text.path) node.unsupported.push("\u6E90\u6587\u5B57\u8DEF\u5F84\u65E0\u6CD5\u89E3\u7801\uFF0C\u91C7\u7528\u666E\u901A\u53EF\u7F16\u8F91\u6587\u5B57\u8FD1\u4F3C\uFF0C\u5DF2\u4FDD\u7559\u539F\u59CB\u50CF\u7D20\u526F\u672C");
+        if (source.text.textPath && !isAreaTextFrame(source.text) && !node.text.path) node.unsupported.push("\u6E90\u6587\u5B57\u8DEF\u5F84\u65E0\u6CD5\u89E3\u7801\uFF0C\u91C7\u7528\u666E\u901A\u53EF\u7F16\u8F91\u6587\u5B57\u8FD1\u4F3C\uFF0C\u5DF2\u4FDD\u7559\u539F\u59CB\u50CF\u7D20\u526F\u672C");
         if (source.text.orientation === "vertical") node.unsupported.push("\u7AD6\u6392\u6587\u5B57\u91C7\u7528\u53EF\u7F16\u8F91\u6587\u5B57\u8FD1\u4F3C\uFF0C\u5DF2\u4FDD\u7559\u539F\u59CB\u50CF\u7D20\u526F\u672C");
         if (source.text.paragraphStyleRuns && source.text.paragraphStyleRuns.length > 1) node.unsupported.push("\u6DF7\u5408\u6BB5\u843D\u683C\u5F0F\u91C7\u7528\u9996\u6BB5\u5BF9\u9F50\u548C\u9010\u5B57\u7B26\u6837\u5F0F\u8FD1\u4F3C");
         if ([source.text.style, ...(source.text.styleRuns || []).map((run) => run.style)].some((style) => style?.fauxBold || style?.fauxItalic)) addIssue(node, "FAUX_FONT_STYLE", "Photoshop \u4F2A\u7C97\u4F53\u6216\u4F2A\u659C\u4F53\u4F7F\u7528\u53EF\u7528\u5B57\u4F53\u5B57\u91CD\u8FD1\u4F3C\u3002", "info");
@@ -1465,7 +1563,7 @@ async function normalizePsd(psd, name, options, rasterize, onProgress) {
           }
         }
       }
-      if (drawableBounds(bounds)) {
+      if (drawableBounds(bounds) && !node.vectorPaths) {
         const sourceWithOverlays = source;
         sourceWithOverlays.__bridgeGroupOverlays = groupOverlays;
         try {
@@ -1477,7 +1575,8 @@ async function normalizePsd(psd, name, options, rasterize, onProgress) {
         }
       }
       if (!node.raster && node.kind === "image") {
-        if (!drawableBounds(bounds) && !source.adjustment) addIssue(node, "EMPTY_LAYER", "\u4FDD\u7559\u7A7A\u56FE\u5C42\u7684\u540D\u79F0\u4E0E\u7ED3\u6784\u3002", "info");
+        if (needsVectorRecovery(source)) addIssue(node, "VECTOR_SHAPE_UNSUPPORTED", "\u5F62\u72B6\u6CA1\u6709\u7F13\u5B58\u50CF\u7D20\uFF0C\u4E14\u5176\u8DEF\u5F84\u5E03\u5C14\u8FD0\u7B97\u6216\u586B\u5145\u6682\u4E0D\u80FD\u539F\u751F\u6062\u590D\uFF0C\u8BF7\u5BF9\u7167\u539F\u7A3F\u3002");
+        else if (!drawableBounds(bounds) && !source.adjustment) addIssue(node, "EMPTY_LAYER", "\u4FDD\u7559\u7A7A\u56FE\u5C42\u7684\u540D\u79F0\u4E0E\u7ED3\u6784\u3002", "info");
         else addIssue(node, "MISSING_LAYER_PIXELS", source.adjustment ? "\u8C03\u6574\u56FE\u5C42\u65E0\u6CD5\u5355\u72EC\u8F6C\u6362\u4E3A\u56FE\u7247\uFF1B\u5DF2\u8BB0\u5F55\u53C2\u6570\uFF0C\u8BF7\u5BF9\u7167\u6E90 PSD / PSB \u6587\u4EF6\u590D\u6838\u3002" : "\u6B64\u56FE\u5C42\u6CA1\u6709\u53EF\u8BFB\u53D6\u7684\u7F13\u5B58\u50CF\u7D20\uFF0C\u5DF2\u8BB0\u5F55\u5176\u6E90\u7ED3\u6784\u3002");
       }
       if (source.adjustment) {

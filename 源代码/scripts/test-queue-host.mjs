@@ -1,4 +1,4 @@
-/** Real 0.1.6 host and importer with synthetic public-API mocks, never live Figma. */
+/** Real 0.1.9 host and importer with synthetic public-API mocks, never live Figma. */
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import fs from 'node:fs/promises';
@@ -21,7 +21,7 @@ function boot(settings = {}) {
     ui: { postMessage(message) { if (settings.dropSuccess && message.type === 'ack' && message.result?.status === 'success') throw new Error('injected delivery failure'); replies.push(message); settings.onMessage?.(message, instance); } },
     listAvailableFontsAsync: () => settings.fonts ? settings.fonts() : Promise.resolve([{ fontName: { family: 'Inter', style: 'Regular' } }]),
     loadFontAsync: async () => {}, createImage: bytes => { images.push(Array.from(bytes)); return { hash: `hash-${images.length}` }; },
-    viewport: { scrollAndZoomIntoView() { if (settings.viewportFailure) throw new Error('optional viewport failure'); } },
+    viewport: { scrollAndZoomIntoView(nodes) { if (settings.viewportFailure) throw new Error('optional viewport failure'); settings.onViewport?.(nodes); } },
   };
   function make(type) {
     const node = { id: `node-${++next}`, type, name: '', x: 0, y: 0, width: 100, height: 100, fills: [], strokes: [], effects: [], opacity: 1, blendMode: 'NORMAL', visible: true, removed: false, children: [],
@@ -114,6 +114,15 @@ await test('Success receipt survives late cancellation without deleting committe
   assert.equal(receipt.status, 'success'); assert.equal(receipt.result.frameId, result.result.frameId);
   assert.equal(x.pages[0].children.length, 2); assert.equal(x.state().session, undefined);
   assert.equal('createdNodeIds' in receipt.result, false); assert.equal('report' in receipt.result, false); assert.equal('layers' in receipt.result, false);
+});
+await test('Multi-artboard commit selects all source-named roots and returns live IDs in compact terminal receipts', async () => {
+ let viewport;const x=boot({onViewport:nodes=>viewport=nodes});
+ const boards=[{...layer(0),id:'board-a',name:'PS画板 / A',kind:'group',x:0,y:0,width:40,height:80,metadata:{artboard:{backgroundType:3}},children:[layer(0)]},{...layer(1),id:'board-b',name:'PS画板 B',kind:'group',x:60,y:0,width:40,height:80,metadata:{artboard:{backgroundType:3}},children:[]}];
+ await x.begin('boards','Filename');const ack=await x.import('boards',{...doc('Filename'),layers:boards});assert.equal(ack.ok,true);
+ const roots=x.pages[0].children.filter(n=>n!==x.existing);assert.deepEqual(roots.map(n=>n.name),boards.map(n=>n.name));assert.deepEqual(Array.from(x.pages[0].selection,n=>n.id),roots.map(n=>n.id));assert.deepEqual(Array.from(viewport,n=>n.id),roots.map(n=>n.id));
+ assert.deepEqual(plain(ack.result.frameIds),roots.map(n=>n.id));assert.equal(ack.result.frameId,roots[0].id);
+ const receipt=(await x.cancel('boards')).result;assert.equal(receipt.status,'success');assert.deepEqual(plain(receipt.result.frameIds),roots.map(n=>n.id));assert.equal(receipt.result.frameCount,2);
+ assert.ok(roots.every(n=>!n.removed));assert.equal('artboards' in receipt.result,false);
 });
 await test('Unseen cancellation fences delayed begin; invalid batch/session requests cannot mutate an active job', async () => {
   const x = boot(); assert.equal((await x.cancel('delayed')).result.terminal, true);

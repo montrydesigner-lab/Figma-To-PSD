@@ -9,30 +9,7 @@ const { importDocument, validateDocument } = require('../test-output/importer-te
 
 // Deliberately small public-API mock: these tests verify importer invariants,
 // not Photoshop/Figma rendering equivalence (covered by the native file test).
-function apiMock() {
-  let next = 0;
-  const all = [], loaded = [], available = [
-    { family: 'Noto Sans SC', style: 'Regular' }, { family: 'Noto Sans SC', style: 'Bold' },
-    { family: 'Noto Sans SC', style: 'Black' }, { family: 'Inter', style: 'Regular' },
-  ];
-  const page = { children: [], appendChild(node) { if (node.parent) node.parent.children.splice(node.parent.children.indexOf(node), 1); this.children.push(node); node.parent = this; } };
-  function node(type) {
-    const n = { id: `mock:${++next}`, type, x: 0, y: 0, width: 100, height: 100, visible: true, opacity: 1, blendMode: 'NORMAL', effects: [], strokes: [], fills: [], isMask: false, maskType: 'ALPHA', children: [], removed: false,
-      resize(w, h) { this.width = w; this.height = h; }, appendChild: page.appendChild,
-      remove() { for (const c of [...this.children]) c.remove(); if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1); this.parent = null; this.removed = true; },
-      findAll() { return this.children.flatMap(c => [c, ...c.findAll()]); },
-      clone() { const c = node(this.type); for (const k of ['name', 'x', 'y', 'width', 'height', 'visible', 'opacity']) c[k] = this[k]; for (const ch of this.children) c.appendChild(ch.clone()); return c; },
-    };
-    if (type === 'TEXT' || type === 'TEXT_PATH') {
-      n.fontName = { family: 'Inter', style: 'Regular' }; n.characters = ''; n.ranges = [];
-      for (const method of ['FontName', 'FontSize', 'Fills', 'LetterSpacing', 'LineHeight', 'TextDecoration', 'TextCase']) n[`setRange${method}`] = (start, end, value) => n.ranges.push({ method, start, end, value });
-    }
-    page.appendChild(n); all.push(n); return n;
-  }
-  const api = { currentPage: page, listAvailableFontsAsync: async () => available.map(fontName => ({ fontName })), loadFontAsync: async f => { assert.ok(available.some(a => a.family === f.family && a.style === f.style)); loaded.push(f); }, createFrame: () => node('FRAME'), createText: () => node('TEXT'), createRectangle: () => node('RECTANGLE'), createVector: () => { const n = node('VECTOR'); n.setVectorNetworkAsync = async value => { n.vectorNetwork = value; }; return n; }, createTextPath: (vector, segment, position) => { const n = node('TEXT_PATH'); n.vectorNetwork = vector.vectorNetwork; n.textPathStartData = { segment, position }; vector.remove(); return n; } };
-  const existing = node('FRAME'); existing.name = 'unrelated'; existing.x = 40; existing.y = 50;
-  return { api, all, loaded, existing };
-}
+import {apiMock} from './helpers/figma-api-mock.mjs';
 const black = [{ type: 'SOLID', color: { r: 0, g: 0, b: 0 } }];
 const yellow = [{ type: 'SOLID', color: { r: 1, g: 1, b: 0 } }];
 const goldGradient = { type: 'GRADIENT_LINEAR', gradientTransform: [[1, 0, 0], [0, 1, 0]], gradientStops: [{ position: 0, color: { r: 1, g: 0.9, b: 0.7, a: 1 } }, { position: 1, color: { r: 0.7, g: 0.4, b: 0.2, a: 1 } }] };
@@ -130,9 +107,25 @@ const results = [];
   const { api, all } = apiMock();
   const artboard = { id: 'board', name: 'Artboard', kind: 'group', x: 875, y: 0, width: 750, height: 1000, visible: true, opacity: 1, blendMode: 'PASS_THROUGH', metadata: { artboard: { backgroundType: 1 } }, children: [{ ...base, x: 900 }] };
   await importDocument(api, { ...doc, layers: [artboard] }, {}, options);
-  const group = all.find(n => n.name === 'Artboard'); assert.equal(group.clipsContent, true); assert.equal(group.x, 875); assert.equal(group.width, 750);
+  const group = all.find(n => n.name === 'Artboard'); assert.equal(group.clipsContent, true); assert.equal(group.parent, api.currentPage); assert.equal(group.width, 750);
   const text = all.find(n => n.type === 'TEXT'); assert.equal(text.x, 25);
   results.push('Artboards clip content and children retain source absolute-to-local coordinates');
+}
+{
+  const {api,all}=apiMock();
+  const vector={id:'recovered',name:'Recovered price bar',kind:'shape',x:1710,y:3300,width:2885,height:700,visible:true,opacity:1,blendMode:'NORMAL',fills:yellow,vectorPaths:[{windingRule:'EVENODD',data:'M 0 0 C 0 0 2885 0 2885 0 C 2885 0 2885 700 2885 700 C 2885 700 0 700 0 700 Z'}]};
+  const group={id:'group',name:'Recovered parent',kind:'group',x:1600,y:3000,width:3000,height:1000,visible:true,opacity:1,blendMode:'PASS_THROUGH',children:[vector]};
+  const result=await importDocument(api,{...doc,width:4600,height:4000,layers:[group]},{},options);
+  const node=all.find(n=>n.name===vector.name);assert.equal(node.type,'VECTOR');assert.deepEqual(node.vectorPaths,vector.vectorPaths);assert.equal(node.x,110);assert.equal(node.y,300);assert.deepEqual(node.fills,yellow);assert.equal(result.counts.shapes,1);
+  assert.throws(()=>validateDocument({...doc,layers:[{...vector,vectorPaths:[{windingRule:'EVENODD',data:'M 0 Infinity'}]}]}),/矢量/);
+  results.push('Recovered shapes become native vectors with exact nested coordinates; malformed vector payload rejected');
+}
+{
+  const {api,all}=apiMock();api.createTextPath=()=>{throw Error('Area text must not use createTextPath');};
+  const box={...base,name:'Disclaimer',text:{...base.text,shapeType:'box',fontSize:15,transform:[1,0,0,1,62,1121],boxBounds:[0,0,684.37018,168.93771],runs:undefined}};
+  await importDocument(api,{...doc,layers:[box]},{},options);
+  const n=all.find(n=>n.type==='TEXT');assert.equal(n.textAutoResize,'NONE');assert.equal(n.width,684.37018);assert.equal(n.height,168.93771);assert.equal(n.rotation,undefined);
+  results.push('Paragraph text creates a fixed native Text box without any path conversion');
 }
 await writeFile('test-output/importer-tests.json', JSON.stringify({ passed: results.length, scope: 'Public API mock invariants; no pixel-rendering claim', tests: results }, null, 2));
 console.log(JSON.stringify({ passed: results.length, tests: results }, null, 2));

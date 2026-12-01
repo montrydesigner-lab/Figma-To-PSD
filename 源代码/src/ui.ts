@@ -4,7 +4,7 @@ import { createJobs, type QueueJob } from './queue';
 
 declare global { interface Window { __PSD_DIAGNOSTICS__?: { state: any; record: (stage: string, detail?: unknown) => void; sourceKind: (event: MessageEvent) => string } } }
 const diagnostics = window.__PSD_DIAGNOSTICS__;
-if (diagnostics) { diagnostics.state.uiScript = 'loaded'; diagnostics.record('application-loaded', { version: '0.1.6' }); }
+if (diagnostics) { diagnostics.state.uiScript = 'loaded'; diagnostics.record('application-loaded', { version: '0.1.9' }); }
 
 type Font = { family: string; style: string };
 type Source = Awaited<ReturnType<typeof inspectFile>>;
@@ -396,6 +396,9 @@ function cancelCurrent(stopAll = false) {
 }
 function compactResult(value: any) {
   return { frameId: value?.frameId, frameIds: Array.isArray(value?.frameIds) ? value.frameIds.slice(0, 1000) : undefined,
+    frameCount: typeof value?.frameCount === 'number' ? value.frameCount : Array.isArray(value?.frameIds) ? value.frameIds.length : undefined,
+    artboardCount: Array.isArray(value?.artboards) ? value.artboards.length : undefined,
+    artboards: Array.isArray(value?.artboards) ? value.artboards.slice(0, 1000).map((board: any) => ({frameId: board.frameId, name: board.name, sourceBounds: board.sourceBounds})) : undefined,
     counts: value?.counts ? { ...value.counts } : undefined,
     missingFonts: Array.isArray(value?.missingFonts) ? value.missingFonts.slice(0,100) : undefined,
     layerCount: value?.layerCount, issues: (Array.isArray(value?.issues) ? value.issues : Array.isArray(value?.report) ? value.report : []).slice(0, 100) };
@@ -411,7 +414,7 @@ function rememberAutoFonts(value: any) {
   }
 }
 function updateReport() {
-  report = { tool: 'PSD to Figma', version: '0.1.6', createdAt: new Date().toISOString(), batchId, targetPageId,
+  report = { tool: 'PSD to Figma', version: '0.1.9', createdAt: new Date().toISOString(), batchId, targetPageId,
     options: batchOptions ? { ...batchOptions, includeReference: false } : undefined,
     files: jobs.map(({id,name,displayName,size,status,error,attempts,report: detail}) => ({id,name,displayName,size,status,error,attempts,...detail})),
     summary: { total: jobs.length, success: jobs.filter(job => job.status === 'success').length, failed: jobs.filter(job => job.status === 'failed').length, cancelled: jobs.filter(job => job.status === 'cancelled').length },
@@ -431,7 +434,7 @@ async function runJob(job: QueueJob, firstConfirmed: boolean) {
     if (isCancelled || closing) throw new Error('导入已取消');
     setBusy(true); showProgress('正在检查 Figma 连接', 0, '检查面板与主程序的往返通信（最多 8 秒）…');
     const host = await request('ping', {sessionId}, 8_000);
-    if (host?.version !== '0.1.6' || host?.handlerRegistered !== true) throw new Error('主程序与面板版本不匹配，请重新导入完整的 0.1.6 安装包。');
+    if (host?.version !== '0.1.9' || host?.handlerRegistered !== true) throw new Error('主程序与面板版本不匹配，请重新导入完整的 0.1.9 安装包。');
     if (isCancelled || closing) throw new Error('导入已取消');
     hostMayHaveSession = true;
     const begun = await request('begin', {sessionId, clientId: requestNonce, sessionSequence, batchId, name: job.displayName, width: source!.summary.width, height: source!.summary.height}, 8_000);
@@ -544,7 +547,7 @@ el('report-btn').addEventListener('click',()=>{
   const anchor=document.createElement('a');anchor.href=url;anchor.download='PSD-串行导入报告.json';document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 void request('ping',{},8_000).then(host=>{
-  if(host?.version!=='0.1.6'||host?.handlerRegistered!==true)throw new Error('主程序版本不匹配，请重新导入完整的 0.1.6 安装包。');
+  if(host?.version!=='0.1.9'||host?.handlerRegistered!==true)throw new Error('主程序版本不匹配，请重新导入完整的 0.1.9 安装包。');
   fontsRequested=true;if(diagnostics)diagnostics.state.fontState='requesting';return request<Font[]|{fonts:Font[]}>('fonts',{},15_000);
 }).then(result=>{
   const availableFonts=Array.isArray(result)?result:result?.fonts;
